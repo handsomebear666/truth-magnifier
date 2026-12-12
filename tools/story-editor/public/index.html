@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>game3 微信对话编辑器 · 真相放大镜</title>
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="/tools/story-editor/style.css" />
+</head>
+<body>
+<div class="editor">
+
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">🔍</span>
+      <div>
+        <div class="title">game3 微信对话编辑器</div>
+        <div class="subtitle">真相放大镜 · 幸福一家人</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="saveState" class="save-state">已加载</span>
+      <button id="btnRestore" class="btn btn-ghost" title="从 story.js.bak 还原">↩ 还原备份</button>
+      <button id="btnSave" class="btn btn-primary">💾 保存并生效</button>
+    </div>
+  </header>
+
+  <div class="main">
+
+    <!-- 左侧：场景列表 -->
+    <aside class="sidebar">
+      <div class="side-head">
+        <input id="searchScene" class="search" placeholder="搜索场景…" />
+      </div>
+      <div id="sceneList" class="scene-list">
+        <div class="loading">正在读取剧本…</div>
+      </div>
+      <div class="side-foot">
+        <span id="sceneCount">—</span>
+      </div>
+    </aside>
+
+    <!-- 中间：实时预览 -->
+    <section class="preview-pane">
+      <div class="pane-title">
+        <span>📱 实时预览</span>
+        <span id="previewLabel" class="pane-hint">选择一个场景</span>
+      </div>
+      <div class="phone-wrap">
+        <div class="phone">
+          <div class="phone-bar">
+            <span class="phone-time" id="clock">21:18</span>
+            <span class="phone-notch"></span>
+            <span class="phone-icons">▮▮ 100%</span>
+          </div>
+          <div class="wechat-header">
+            <span class="back-arrow">‹</span>
+            <span id="groupName">相亲相爱一家人（27）</span>
+            <span class="more">···</span>
+          </div>
+          <div id="chat" class="chat"></div>
+          <div class="wechat-bottom">
+            <span>🎙</span><div class="fake-input"></div><span>☺</span><span>＋</span>
+          </div>
+        </div>
+      </div>
+      <div class="preview-foot">
+        <button id="btnPlay" class="btn btn-ghost">▶ 从头演示一遍</button>
+        <span class="muted">预览按剧本 delay 逐条弹出</span>
+      </div>
+    </section>
+
+    <!-- 右侧：消息编辑 -->
+    <section class="edit-pane">
+      <div class="pane-title">
+        <span>✏️ 消息编辑</span>
+        <button id="btnAdd" class="btn btn-small" disabled>＋ 加一条</button>
+      </div>
+      <div id="editList" class="edit-list">
+        <div class="empty-state">
+          <div class="empty-icon">💬</div>
+          <div>从左侧选择一个场景开始编辑</div>
+          <div class="empty-sub">修改文字会即时反映在中间的预览里</div>
+        </div>
+      </div>
+      <div class="edit-foot">
+        <span id="dirtyState" class="dirty">无未保存修改</span>
+        <button id="btnReset" class="btn btn-ghost btn-small" disabled>撤销本场景改动</button>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="/js/game3/assets.js"></script>
+<script src="/tools/story-editor/app.js"></script>
+</body>
+</html>

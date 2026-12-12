@@ -1,0 +1,1381 @@
+{
+  "id": "imported-game3",
+  "title": "幸福一家人（拆解导入）",
+  "groupName": "相亲相爱一家人（27）",
+  "theme": "wechat",
+  "bgm": "",
+  "scenes": [
+    {
+      "id": "s_mxj9i6er0qnn",
+      "name": "opening",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6erjytm",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "三姑",
+                "text": "",
+                "avatar": "aunt",
+                "image": "",
+                "title": "最新突破！诺贝尔奖团队研发“量子暗物质太赫兹理疗仪”，每天照一照，高血压糖尿病全跑掉！",
+                "desc": "量子能量直达细胞深处，暗物质波激活自愈力，太赫兹技术打通经络",
+                "source": "XX养生堂",
+                "type": "share",
+                "isMe": false,
+                "delay": 0
+              },
+              {
+                "sender": "三姑",
+                "text": "家人们，这个太神奇了！我准备给咱爸买一个，大家看看！",
+                "avatar": "aunt",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 1500
+              },
+              {
+                "sender": "大舅",
+                "text": "👍👍👍 支持！",
+                "avatar": "one_uncle",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 3000
+              },
+              {
+                "sender": "二大爷",
+                "text": "多少钱？我也来一个！",
+                "avatar": "uncle",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 4500
+              },
+              {
+                "sender": "我",
+                "text": "……等等，先别急着下单。",
+                "avatar": "me",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 6000
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6erd9n4"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6erd9n4",
+      "name": "level1BadgeChat",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6erp9ou",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "查到了！这个“XX养生堂”的主体类型是“个人”，没有任何机构或医生认证，却天天发医疗养生内容，明显不靠谱。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "三姑",
+                "text": "啊？我还以为是正规医院开的号呢……",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "大舅",
+                "text": "你们年轻人就是疑心重！你看，人家有美国专家推荐！",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6erskup"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6erskup",
+      "name": "level2Opening",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6erxfbf",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "大舅",
+                "text": "",
+                "avatar": "one_uncle",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "image",
+                "isMe": false,
+                "delay": 0
+              },
+              {
+                "sender": "大舅",
+                "text": "美国霍普金斯大学史密斯教授倾力推荐，量子理疗仪效果显著！",
+                "avatar": "one_uncle",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 1200
+              },
+              {
+                "sender": "二大爷",
+                "text": "你看人家老外都说了，还能有假？",
+                "avatar": "uncle",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 3000
+              },
+              {
+                "sender": "三姑",
+                "text": "就是就是，霍普金斯大学，听着就厉害！",
+                "avatar": "aunt",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 4500
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6ernfw9"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6ernfw9",
+      "name": "level2End",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6erluuo",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "所以，判断“外国专家”不能只看白大褂和截图。照片放大看得再仔细，也未必挑得出毛病，关键还得搜人名＋机构，再做识图溯源。对不上，就别信。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "大舅",
+                "text": "行，这次我服了。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "二大爷",
+                "text": "以后我看到“外国专家”先搜搜。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "三姑",
+                "text": "不转不转，先查查。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6erudha"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6erudha",
+      "name": "level3Opening",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6erfb21",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "二大爷",
+                "text": "人家包装盒上印着“国家专利号：2023xxxxxx”呢！国家认证的还能有假？",
+                "avatar": "uncle",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 0
+              },
+              {
+                "sender": "二大爷",
+                "text": "",
+                "avatar": "uncle",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "image",
+                "isMe": false,
+                "delay": 1200
+              },
+              {
+                "sender": "三姑",
+                "text": "对啊，有专利号，肯定是国家认可的！",
+                "avatar": "aunt",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 2800
+              },
+              {
+                "sender": "大舅",
+                "text": "这下没话说了吧？",
+                "avatar": "one_uncle",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 4200
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6es057x"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6es057x",
+      "name": "level3Correct",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6es2yqq",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "查专利不能去广告弹窗网站，要去国家知识产权局官方专利检索系统。我输入这个“2023xxxxxx”……",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6es5p4h"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6es5p4h",
+      "name": "level3AfterWhat",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6esxvv6",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "我去国家知识产权局专利检索系统查了这个专利号——申请名称是“一种理疗仪包装盒”，类型是个外观设计专利。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "我",
+                "text": "",
+                "avatar": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "image",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "我",
+                "text": "外观设计专利保护的是产品的形状、图案、色彩这些“外观”设计，只跟盒子长什么样有关，跟能不能治病一点关系都没有。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "我",
+                "text": "真正管用的是发明专利，它保护的是技术方案、配方、工艺，要经过最严格的实质审查。商家把外观专利印在包装上暗示“国家认证了疗效”，是典型的偷换概念。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "二大爷",
+                "text": "那盒子上的“械注准”那个械字号呢？这个总假不了吧？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6esphac"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6esphac",
+      "name": "level3DeviceCorrect",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6esoh89",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "器械注册编号要去国家药监局官网查。我输入“械注准2023xxxxxx”……",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6es6x24"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6es6x24",
+      "name": "level3End",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6esaxcw",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "查不到，或者对不上产品，就说明这个“注册编号”是印上去唬人的。就算真有注册证，也要看批准范围，不能随便说降血糖、治高血压。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "二大爷",
+                "text": "药监局都查不到？这……",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "三姑",
+                "text": "原来印在盒子上的字也能瞎编啊！我差点又上当了！",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "大舅",
+                "text": "那这个“量子神医”彻底露馅了，这个AI人脸我以后可得注意看！",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "二大爷",
+                "text": "专利号还得看类型啊……外观设计不算数！",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "我",
+                "text": "爸、妈、姑姑、舅舅、大爷，以后遇到养生文章，记住三步：查主体、验图像、核资质！",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6esni28"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6esni28",
+      "name": "level1Wrong.A",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6es4qt7",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "这号天天讲治疗效果，还自称“XX医院养生科”，主体肯定是正规医院吧？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "大舅",
+                "text": "对喽！挂着医院的名，那肯定靠谱！",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "三姑",
+                "text": "那我先下单，顺便给咱爸也带一个！",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "三姑",
+                "text": "啊？我刚付了 1980，客服说“医院内部渠道”不给开发票……",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "二大爷",
+                "text": "这……该不会是骗子吧？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "我",
+                "text": "我再看一眼——“主体类型”那一栏，压根就不是医院！",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6eshtsb"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6eshtsb",
+      "name": "level1Wrong.B",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6es7le2",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "文章写着“诺贝尔奖团队”研发，那这号应该是个科研机构吧？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "大舅",
+                "text": "那必须的，诺贝尔奖呢，多高级！",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "三姑",
+                "text": "科研机构出的，那我放心了，这就下单！",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "二大爷",
+                "text": "等等，我咋看到这号原来叫“小朱天天开心”，像个人号啊？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "我",
+                "text": "真是我想当然了——主体类型写的是“个人”，哪来的科研机构。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6esep6g"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6esep6g",
+      "name": "level1Wrong.D",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6esxlf1",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "都卖理疗仪了，那这号应该是有资质的医药企业认证账号吧？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "大舅",
+                "text": "有公司背书，那还能假？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "三姑",
+                "text": "那赶紧买，别等涨价！",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "二大爷",
+                "text": "你们先等等，我咋一个认证标识都没看见？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "我",
+                "text": "确实是我想当然了——它主体只是“个人”，连企业认证都没有。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6esol5w"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6esol5w",
+      "name": "level2Clues.observe",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6escem5",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "大舅，先别急着信。我把这张“专家照片”放大看了半天——没有 AI 水印，也没有文字乱码、六根手指这类一眼就能看出的破绽，照片拍得挺自然。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "大舅",
+                "text": "那不就是张真照片嘛？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "我",
+                "text": "不好说。现在的 AI 出图越来越像真的，光靠肉眼看，根本挑不出毛病——没有明显痕迹，不代表它就是真的。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "三姑",
+                "text": "我还以为看着像模像样，就等于靠谱呢……",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6esfsot"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6esfsot",
+      "name": "level2Clues.search",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6estmpi",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "我再把“霍普金斯大学 史密斯教授 量子理疗仪”一起搜一下。正规大学官网、学术数据库、新闻里，总该有这位教授的介绍、论文或报道吧？可现在搜出来的，基本只有卖理疗仪的广告，互相抄来抄去，官网查无此人。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "大舅",
+                "text": "我搜了……怎么全是“限时抢购”？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "二大爷",
+                "text": "大学官网都没有？那这教授是自己封的？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "三姑",
+                "text": "这“霍普金斯”听着厉害，咋查不到人？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6es8045"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6es8045",
+      "name": "level2Clues.reverse",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6es1ums",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "还有一招，把这张图拿去识图、搜一搜。你看，同一张“外国专家”脸，在卖鞋、卖床垫、卖理疗仪的推文里都出现过；名字一会儿史密斯，一会儿约翰逊。原文内容也跟这篇对不上。这很可能是一张通用 AI 模特图。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "三姑",
+                "text": "天哪，同一张脸卖这么多东西？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "大舅",
+                "text": "这专家是“共享”的吗？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "二大爷",
+                "text": "那推荐语也是编的？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6esviy6"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6esviy6",
+      "name": "level2Wrong.sales",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6es07ov",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "我先去看了下销量和好评：月销 10 万+、好评如潮，看着特别靠谱。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "大舅",
+                "text": "你看！这么多人都买了，还能有假？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "我",
+                "text": "等等——销量和好评是最容易刷的，几毛钱就能买一万条。它能证明“卖得火”，证明不了“专家是真的”。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "三姑",
+                "text": "啊？那好评也不能全信啦……",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6es661e"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6es661e",
+      "name": "level2Wrong.avatar",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6es6r2r",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "我再看看他的头像和资料：白大褂、听诊器，简介写着“哈佛医学院终身教授”。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "三姑",
+                "text": "这不挺像那么回事嘛！",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "我",
+                "text": "头像和简介都是账号主人自己填的，谁都能写。穿白大褂的不一定是医生，头衔得去机构官网对得上才算数。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "二大爷",
+                "text": "合着头像和头衔都是自己 P 的？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6eslmc2"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6eslmc2",
+      "name": "level2Wrong.coupon",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6esrxmh",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "我加了页面上那个客服，问他“史密斯教授是哪个大学的”，结果他只回我：限时立减 200，今天下单再送能量手环。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "大舅",
+                "text": "问他专家的事，他咋只顾着让你下单？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "我",
+                "text": "问资质就避而不答、只会催下单的，多半心里有鬼。客服的话术证明不了任何专业身份。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "二大爷",
+                "text": "这套路我熟，跟电视购物一个味儿！",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6essa49"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6essa49",
+      "name": "level3Wrong.A",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6esphhk",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "等等，这个“XX专利快速查询网”首页全是“代办专利、包通过”，这不是国家官方平台。它更像营销网站，不能用来证明专利真假。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "二大爷",
+                "text": "那我去哪查？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "我",
+                "text": "认准国家知识产权局。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6esyrfq"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6esyrfq",
+      "name": "level3Wrong.C",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6es7aia",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "这个“国际专利认证中心”也不对，弹窗还写“输入编号立领补贴”，一看就是引流广告。查专利不能靠这种网站。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "三姑",
+                "text": "哎哟，我还以为带“国际”两个字就权威呢。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6es6ixv"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6es6ixv",
+      "name": "level3DeviceWrong.A",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6es0qig",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "这个“全国医疗器械查询网”不是官方平台，首页还在代办注册证，不能拿它当资质证明。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "二大爷",
+                "text": "那药监局在哪查？",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              },
+              {
+                "sender": "我",
+                "text": "国家药品监督管理局官网。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6es6lf3"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6es6lf3",
+      "name": "level3DeviceWrong.C",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6esdy6q",
+          "type": "chat",
+          "props": {
+            "messages": [
+              {
+                "sender": "我",
+                "text": "这个“健康养生认证中心”更不靠谱，输入编号还送理疗课程，明显是卖货引流。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": true,
+                "delay": 800
+              },
+              {
+                "sender": "三姑",
+                "text": "怎么到处都是坑啊。",
+                "avatar": "",
+                "image": "",
+                "title": "",
+                "desc": "",
+                "source": "",
+                "type": "text",
+                "isMe": false,
+                "delay": 800
+              }
+            ]
+          },
+          "sfx": "",
+          "next": ""
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "source": "game3",
+    "analyzedAt": "2026-12-11T17:30:49.204Z",
+    "sceneCount": 22
+  }
+}

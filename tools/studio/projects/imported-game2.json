@@ -1,0 +1,251 @@
+{
+  "id": "imported-game2",
+  "title": "真假张阿姨（拆解导入）",
+  "groupName": "相亲相爱一家人",
+  "theme": "dialogue",
+  "bgm": "",
+  "scenes": [
+    {
+      "id": "s_mxj9i6aik3wx",
+      "name": "对话 · 妈妈",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6ai2b9v",
+          "type": "dialogue",
+          "props": {
+            "theme": "wechat",
+            "lines": [
+              {
+                "name": "妈妈",
+                "text": "林林，张大姐在业主群发了个咱市图书馆的公众号名片，说在最新的推文里点击链接，就能领 50 块钱话费和一箱抽纸。",
+                "emotion": "happy",
+                "options": []
+              },
+              {
+                "name": "妈妈",
+                "text": "我看头像是咱图书馆的图标，我这就准备去领取了！",
+                "emotion": "thinking",
+                "options": []
+              },
+              {
+                "name": "我",
+                "text": "张大姐平时就爱转发这些，图书馆周年庆怎么会用这种微商风格的宣传图？",
+                "emotion": "normal",
+                "options": []
+              },
+              {
+                "name": "系统",
+                "text": "（我该怎么样劝妈妈谨慎点？）",
+                "emotion": "thinking",
+                "options": [
+                  {
+                    "text": "妈妈，天上不会掉馅饼，别理它。",
+                    "nextId": 4
+                  },
+                  {
+                    "text": "等等妈！我帮你看看！",
+                    "nextId": 5
+                  }
+                ]
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6ait9wt"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6ait9wt",
+      "name": "对话 · 妈妈",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6ai22he",
+          "type": "dialogue",
+          "props": {
+            "theme": "wechat",
+            "lines": [
+              {
+                "name": "妈妈",
+                "text": "唉，你这孩子就是太谨慎，名额有限，我先点了啊！",
+                "emotion": "sad",
+                "options": []
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6ai9iz4"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6ai9iz4",
+      "name": "对话 · 系统",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6aiv1u8",
+          "type": "dialogue",
+          "props": {
+            "theme": "wechat",
+            "lines": [
+              {
+                "name": "系统",
+                "text": "（点击右上角图标，去群聊中帮妈妈把把关！）",
+                "emotion": "thinking",
+                "options": []
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6aiq7p7"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6aiq7p7",
+      "name": "对话 · 我",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6aijo5k",
+          "type": "dialogue",
+          "props": {
+            "theme": "wechat",
+            "lines": [
+              {
+                "name": "我",
+                "text": "妈！你看这个公众号的名字，馆变成了管，没加 V 认证，主体还是个人。这就是个专门骗取信息的高仿钓鱼号！",
+                "emotion": "happy",
+                "options": []
+              },
+              {
+                "name": "妈妈",
+                "text": "哎哟！还真是个管字，我都没仔细看清楚！",
+                "emotion": "surprised",
+                "options": []
+              },
+              {
+                "name": "妈妈",
+                "text": "不过可能是个体店搞活动呢？我已经点击链接把地址和手机号填了，短信验证码刚好发过来了。",
+                "emotion": "normal",
+                "options": []
+              },
+              {
+                "name": "系统",
+                "text": "（糟糕！妈妈已经填了手机号！快点击右上角的图标，去看看那个网页！）",
+                "emotion": "thinking",
+                "options": []
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6airxq3"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6airxq3",
+      "name": "对话 · 我",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6aisziy",
+          "type": "dialogue",
+          "props": {
+            "theme": "wechat",
+            "lines": [
+              {
+                "name": "我",
+                "text": "妈！快停下！这不是领钱，这是在改你的支付密码准备盗刷！",
+                "emotion": "surprised",
+                "options": []
+              },
+              {
+                "name": "妈妈",
+                "text": "天呐！可是这是张大姐发的呀，平时跟我关系可好了，她怎么会骗我？",
+                "emotion": "sad",
+                "options": []
+              },
+              {
+                "name": "我",
+                "text": "妈，您确定屏幕那头真的是张大姐吗？看我怎么拆穿她的伪装！",
+                "emotion": "normal",
+                "options": []
+              },
+              {
+                "name": "系统",
+                "text": "（进入群聊，点击发链接的张大姐的头像，找到其假冒的证据吧！）",
+                "emotion": "thinking",
+                "options": []
+              }
+            ]
+          },
+          "sfx": "",
+          "next": "s_mxj9i6ai74wp"
+        }
+      ]
+    },
+    {
+      "id": "s_mxj9i6ai74wp",
+      "name": "对话 · 我",
+      "bgm": "",
+      "components": [
+        {
+          "id": "c_mxj9i6ailrjq",
+          "type": "dialogue",
+          "props": {
+            "theme": "wechat",
+            "lines": [
+              {
+                "name": "我",
+                "text": "妈，您看！真正的张大姐在您好友里，这里应该显示发消息。假的张大姐还得要您加好友，这就是个混进群、改了名字头像伪装成张大姐的骗子！",
+                "emotion": "happy",
+                "options": []
+              },
+              {
+                "name": "妈妈",
+                "text": "原来是这样！我这就去群里揭穿它，让群主把它踢了！",
+                "emotion": "surprised",
+                "options": []
+              },
+              {
+                "name": "我",
+                "text": "妈，以后遇到这种事情，一定要擦亮眼睛仔细辨别呀！骗子就是看准了你们喜欢相信熟人这一点才冒充熟人行骗的！",
+                "emotion": "surprised",
+                "options": []
+              },
+              {
+                "name": "我",
+                "text": "骗子就是看准了你们喜欢相信熟人这一点才会冒充熟人行骗的！",
+                "emotion": "surprised",
+                "options": []
+              },
+              {
+                "name": "妈妈",
+                "text": "吃一堑长一智啊！这次幸亏有你，要不然我肯定上当了！",
+                "emotion": "normal",
+                "options": []
+              },
+              {
+                "name": "妈妈",
+                "text": "以后我肯定会好好注意的！",
+                "emotion": "normal",
+                "options": []
+              }
+            ]
+          },
+          "sfx": "",
+          "next": ""
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "source": "game2",
+    "analyzedAt": "2026-12-11T17:30:49.050Z",
+    "sceneCount": 6
+  }
+}

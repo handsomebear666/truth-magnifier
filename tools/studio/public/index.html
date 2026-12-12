@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>可视化小游戏工作室 · 真相放大镜</title>
+<link rel="stylesheet" href="/tools/studio/editor.css" />
+</head>
+<body>
+<div class="studio-app">
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">🧩</span>
+      <div>
+        <div class="title">可视化小游戏工作室</div>
+        <div class="subtitle">拆解 · 拖拽 · 编排流程 · 一键导出</div>
+      </div>
+    </div>
+    <div class="project-bar">
+      <input id="projectTitle" class="project-title" value="我的小游戏" />
+      <select id="projectSelect" class="sel"><option value="">— 选择项目 —</option></select>
+      <button id="btnNew" class="btn btn-ghost">＋ 新建</button>
+      <button id="btnAnalyze" class="btn">📥 拆解导入</button>
+    </div>
+    <div class="top-actions">
+      <span id="saveState" class="save-state">就绪</span>
+      <button id="btnSave" class="btn">💾 保存</button>
+      <button id="btnExport" class="btn btn-primary">🚀 导出游戏</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- 左栏：组件库 + 场景流程 -->
+    <aside class="left-pane">
+      <div class="left-tabs">
+        <button class="ltab active" data-tab="scenes">📊 场景流程</button>
+        <button class="ltab" data-tab="lib">🧱 组件库</button>
+      </div>
+
+      <div id="tabScenes" class="left-body">
+        <div class="hint-box">拖动场景可调整顺序 · 点击场景进行编辑 · 连线表示跳转</div>
+        <div id="flowList" class="flow-list"></div>
+        <button id="btnAddScene" class="btn btn-block">＋ 添加场景</button>
+      </div>
+
+      <div id="tabLib" class="left-body" style="display:none">
+        <div class="hint-box">把组件拖到中间的手机画面里，或点击「＋」添加到当前场景</div>
+        <div id="libList" class="lib-list"></div>
+      </div>
+    </aside>
+
+    <!-- 中栏：手机预览 -->
+    <section class="center-pane">
+      <div class="center-head">
+        <span id="sceneTitle" class="scene-title">未选择场景</span>
+        <div class="center-tools">
+          <button id="btnPlay" class="btn btn-small">▶ 预览</button>
+          <button id="btnStop" class="btn btn-small" style="display:none">⏹ 停止</button>
+          <span class="muted">点组件选中 · 拖动排序</span>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <div class="phone" id="phone">
+          <div id="previewRoot" class="preview-root"></div>
+          <div id="editOverlay" class="edit-overlay"></div>
+        </div>
+      </div>
+      <div class="component-strip">
+        <div class="strip-label">本场景组件：</div>
+        <div id="componentStrip" class="strip-items"></div>
+      </div>
+    </section>
+
+    <!-- 右栏：属性面板 -->
+    <aside class="right-pane">
+      <div class="right-head">
+        <span>⚙️ 属性设置</span>
+        <span id="selInfo" class="muted"></span>
+      </div>
+      <div id="propsBody" class="props-body">
+        <div class="empty-state">
+          <div class="empty-icon">👉</div>
+          <div>选中一个组件或场景</div>
+          <div class="empty-sub">在这里编辑它的内容和行为</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- 拆解导入弹窗 -->
+<div id="analyzeModal" class="modal" style="display:none">
+  <div class="modal-card">
+    <h3>📥 从现有游戏拆解导入</h3>
+    <p>自动读取项目的 <code>story.js</code>，把剧情拆成一个个可视化组件场景。</p>
+    <div class="game-cards">
+      <button class="game-card" data-game="game1"><b>🎭 家庭保卫战</b><span>群聊 + 图片找茬 + 选择题</span></button>
+      <button class="game-card" data-game="game2"><b>💬 真假张阿姨</b><span>视觉小说对话 + 分支</span></button>
+      <button class="game-card" data-game="game3"><b>🏠 幸福一家人</b><span>22 段群聊 + 答题流程</span></button>
+    </div>
+    <div class="modal-actions"><button class="btn" data-close>取消</button></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="/tools/studio/runtime.js"></script>
+<link rel="stylesheet" href="/tools/studio/runtime.css" />
+<script src="/tools/studio/editor.js"></script>
+</body>
+</html>
