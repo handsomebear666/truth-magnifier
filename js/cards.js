@@ -1,4 +1,4 @@
-// 知识图鉴（卡片）页：卡片堆叠翻页效果
+// 知识卡片页：卡片堆叠翻页效果
 // 对应原 src/views/KnowledgeCardsView.vue
 // 依赖 js/progress.js（经典脚本全局作用域，先于本文件加载）
 const backImg = "assets/common/back.svg";
@@ -99,7 +99,7 @@ function renderCards() {
   totalCards = cards.length;
   currentIndex = 0;
 
-  const title = gameData ? `${gameData.title} - 知识图鉴` : "知识图鉴";
+  const title = gameData ? `${gameData.title} - 知识卡片` : "知识卡片";
 
   const bodyHtml = `
     <div class="cards-view-root">
@@ -124,7 +124,13 @@ function renderCards() {
                   <h2 class="card-title">${card.title}</h2>
                   <div class="card-divider"></div>
                   <p class="card-content">${card.content}</p>
-                  <div class="card-source">（来源：）</div>
+                  <div class="card-source">
+                    来源：${
+                      card.link
+                        ? `<a class="card-source-link" href="${card.link}" target="_blank" rel="noopener noreferrer">${card.source || "—"}</a>`
+                        : card.source || "—"
+                    }
+                  </div>
                 </div>
               </div>`,
               )

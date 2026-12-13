@@ -4,6 +4,9 @@
 
 let timers = [];
 
+// 第三关判定通关所需的关键破绽（info 已移除，不再作为破绽）
+const L3_KEY_FLAWS = ["moments", "add", "real"];
+
 // ----- 音频引擎 -----
 // 项目里的 BGM MP3 文件帧头与实际帧长不一致，HTMLAudioElement 无法解码
 // （报 MEDIA_ELEMENT_ERROR: Format error），但 Web Audio 的 decodeAudioData
@@ -11,6 +14,8 @@ let timers = [];
 const AUDIO_URLS = {
   bgm: ASSETS.AUDIO.bgm,
   click: ASSETS.AUDIO.click,
+  message: ASSETS.AUDIO.message,
+  confetti: ASSETS.AUDIO.confetti,
 };
 
 const audioEngine = {
@@ -243,6 +248,10 @@ function createStore() {
     audioEngine.startBgm();
   };
 
+  const playSound = (type) => {
+    audioEngine.playOneShot(type);
+  };
+
   const playClickAudio = () => {
     audioEngine.playOneShot("click");
     tryPlayBGM();
@@ -419,13 +428,9 @@ function createStore() {
     }
     showToast(DEBUNK_MESSAGES[type] || "发现破绽！");
     if (state.foundFlawsL1.length === 3) {
-      setGameTimeout(
-        () => showToast("这不是真正的市图书馆公众号！快告诉妈妈！"),
-        1500,
-      );
       setGameTimeout(() => {
         returnToDialogue();
-        nextLine(6);
+        nextLine(7);
       }, 1000);
     }
     notify();
@@ -445,7 +450,7 @@ function createStore() {
       notify();
       setGameTimeout(() => {
         returnToDialogue();
-        nextLine(10);
+        nextLine(12);
       }, 500);
     }, 2500);
     notify();
@@ -454,7 +459,6 @@ function createStore() {
   const triggerL3Debunk = (type) => {
     if (state.gameLevel < 3 || state.foundFlawsL3.includes(type)) return;
     state.foundFlawsL3.push(type);
-    if (type === "info") showToast("地区安道尔，典型的黑号！");
     if (type === "moments") showToast("朋友圈只有广告，没有生活痕迹！");
     if (type === "add")
       showToast(
@@ -463,12 +467,17 @@ function createStore() {
     if (type === "real") {
       showToast("这才是真正的张大姐！");
       state.activePhonePage = "real-profile";
-      if (state.foundFlawsL3.length === 4) {
-        setGameTimeout(() => {
-          returnToDialogue();
-          nextLine(14);
-        }, 2500);
-      }
+    }
+    // 找齐关键破绽即可通关，不依赖发现顺序，也不依赖已删除的 info 破绽。
+    // 限制 type 必须是关键破绽之一且刚好凑齐，避免之后点其他破绽重复触发。
+    if (
+      L3_KEY_FLAWS.includes(type) &&
+      L3_KEY_FLAWS.every((key) => state.foundFlawsL3.includes(key))
+    ) {
+      setGameTimeout(() => {
+        returnToDialogue();
+        nextLine(16);
+      }, 2500);
     }
     notify();
   };
@@ -481,6 +490,7 @@ function createStore() {
     clearAllTimers,
     stopAllAudio,
     tryPlayBGM,
+    playSound,
     playClickAudio,
     setGameResult,
     resetGame,

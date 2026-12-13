@@ -88,6 +88,10 @@ header {
   z-index: 2;
   transition: all 0.3s ease;
 }
+/* 最后一张卡片不再留底部间距，避免地图虚线从卡片下方露出来 */
+.island-node:last-child {
+  margin-bottom: 0;
+}
 .island-node:nth-child(even) {
   flex-direction: row-reverse;
 }

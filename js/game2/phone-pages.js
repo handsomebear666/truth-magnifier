@@ -258,7 +258,7 @@ function profileFakeHtml(state) {
         </div>
       </div>
 
-      <div class="profile-top-card flaw-row ${state.foundFlawsL3.includes("info") ? "flaw-exposed" : ""}" data-action="l3" data-type="info">
+      <div class="profile-top-card">
         <img src="${ASSETS.AVATARS.aunt_zhang}" class="profile-avatar" alt="" />
         <div class="profile-info">
           <div class="profile-name">张大姐</div>

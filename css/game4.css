@@ -93,21 +93,38 @@
 .g4-hotspot {
   position: absolute;
   box-sizing: border-box;
-  border: 2px dashed rgba(255, 213, 79, 0.85);
-  border-radius: 6px;
-  background: rgba(255, 213, 79, 0.08);
+  border: none;
+  background: transparent;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 2px 6px;
-  font-size: 16px;
-  color: #ffd54f;
+  z-index: 2;
+}
+/* 悬停时给一点极淡的提示，避免完全无从下手；点中后出现红框 */
+.g4-hotspot:hover {
+  background: rgba(255, 77, 79, 0.07);
+  border-radius: 6px;
 }
 .g4-hotspot.found {
-  border: 3px solid #4caf50;
-  background: rgba(76, 175, 80, 0.18);
+  border: none;
+  background: transparent;
   cursor: default;
+  z-index: 3;
+}
+/* 参照 game2 的 flaw-exposed：点中后在该位置画一个红色方框 */
+.g4-hotspot.found::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  right: -5px;
+  bottom: -5px;
+  border: 2.5px solid #ff4d4f;
+  border-radius: 8px;
+  pointer-events: none;
+  animation: g4-pop-flaw 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+}
+@keyframes g4-pop-flaw {
+  0% { transform: scale(1.08); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
 /* 截图仍在设计中：用文档文字渲染的“截图占位板” */
@@ -277,6 +294,7 @@
   grid-template-columns: 1fr;
 }
 
+/* ---------- 通关礼花（容器为 game4-app） ---------- */
 /* ---------- 通关礼花（容器为 game4-app） ---------- */
 .game4-confetti {
   position: absolute;

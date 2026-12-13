@@ -43,6 +43,7 @@ function renderApp() {
         </div>
 
         <div id="systemToast" class="system-hint-toast"><span id="toast-text"></span></div>
+        ${hintButtonHtml()}
       </div>
     </div>
   `;
@@ -57,11 +58,14 @@ function messageHtml(msg) {
   }
 
   const avatar = msg.avatar || meImg;
-  const action = msg.action ? `data-action="${msg.action}"` : "";
-  const hotspot = msg.hotspot ? `data-hotspot="${msg.hotspot}"` : "";
+  // 血压图(duibi)一旦触发过剧情（level2Stage 已离开 duibi），就彻底锁定：
+  // 不再渲染 data-action/data-hotspot/clickable，无法再放大，也不会再触发任何剧情。
+  const imageLocked = msg.hotspot === "duibi" && level2Stage !== "duibi";
+  const action = msg.action && !imageLocked ? `data-action="${msg.action}"` : "";
+  const hotspot = msg.hotspot && !imageLocked ? `data-hotspot="${msg.hotspot}"` : "";
   let content;
   if (msg.type === "image") {
-    content = `<img src="${msg.image}" class="msg-image ${msg.action ? "clickable" : ""}" ${action} ${hotspot} alt="" />`;
+    content = `<img src="${msg.image}" class="msg-image ${action ? "clickable" : ""}" ${action} ${hotspot} alt="" />`;
   } else if (msg.type === "share") {
     content = `
       <div class="msg-share ${msg.action ? "clickable" : ""}" ${action}>
@@ -101,6 +105,11 @@ function messageHtml(msg) {
 // 已渲染的消息 id 列表：只把新消息追加进聊天区，保证“逐条弹出”的动画
 let renderedIds = [];
 
+function scrollChatToBottom() {
+  const chat = document.getElementById("chat-container");
+  if (chat) chat.scrollTop = chat.scrollHeight;
+}
+
 function renderMessages() {
   const chat = document.getElementById("chat-container");
   if (!chat) return;
@@ -125,6 +134,14 @@ function renderMessages() {
 
   renderedIds = ids;
   chat.scrollTop = chat.scrollHeight;
+
+  // 图片刚插入时高度还是 0，加载完成后会撑高内容；等它加载完再滚一次，
+  // 保证图片消息像普通消息一样完整显示，不必玩家自己滚动。
+  chat.querySelectorAll("img.msg-image").forEach((img) => {
+    if (img.complete) return;
+    img.addEventListener("load", scrollChatToBottom, { once: true });
+    img.addEventListener("error", scrollChatToBottom, { once: true });
+  });
 }
 
 // ============================================================
@@ -289,32 +306,47 @@ function photoPageHtml() {
   const hs = store.state.hotspot;
   const inHotspot = hs.active; // 需要玩家点击红框位置的图片
   const hit = hs.hit;
+  const hotspotDefs = inHotspot ? ASSETS.HOTSPOTS[hs.key] || [] : [];
   // 热区矩形：未命中时透明可点，命中后显示红框高亮
-  const zones = inHotspot
-    ? (ASSETS.HOTSPOTS[hs.key] || [])
-        .map(
-          (z) => `
+  const zones = hotspotDefs
+    .map(
+      (z) => `
       <div class="hotspot-zone ${hit ? "hit" : ""}"
         style="left:${z.left}%;top:${z.top}%;width:${z.width}%;height:${z.height}%"
         ${hit ? "" : `data-action="hotspot-zone"`}></div>`,
-        )
-        .join("")
+    )
+    .join("");
+
+  // 破绽数量进度（与 game4 一致：已找到 X / N 处破绽 + 圆点）
+  // game3 每张图点中任一热区即整体命中，故命中数=总数
+  const flawCount = hotspotDefs.length;
+  const foundCount = hit ? flawCount : 0;
+  const progressFooter = inHotspot
+    ? `<div class="g3-photo-footer">
+        <div class="g3-photo-progress">已找到 <strong>${foundCount} / ${flawCount}</strong> 处破绽</div>
+        <div class="g3-photo-dots">
+          ${hotspotDefs
+            .map(() => `<span class="g3-photo-dot ${hit ? "done" : ""}"></span>`)
+            .join("")}
+        </div>
+      </div>`
     : "";
 
   return `
     <div class="page-sheet photo-sheet">
       <div class="page-topbar photo-topbar">
         <div class="page-topbar-back" data-action="close-page">返回聊天</div>
-        <div class="page-topbar-title">${store.state.overlayImageCaption || "查看图片"}</div>
+        ${store.state.overlayImageCaption ? `<div class="page-topbar-title">${store.state.overlayImageCaption}</div>` : ""}
         <div class="page-topbar-right"></div>
       </div>
-      ${inHotspot && !hit ? `<div class="hotspot-tip">仔细看图，点一点可疑的位置</div>` : ""}
+      ${inHotspot ? `<div class="hotspot-tip ${hit ? "tip-hidden" : ""}">仔细看图，点一点可疑的位置</div>` : ""}
       <div class="photo-stage">
         <div class="photo-box">
           <img src="${store.state.overlayImage}" alt="" />
           ${zones}
         </div>
       </div>
+      ${progressFooter}
     </div>`;
 }
 
@@ -487,8 +519,7 @@ function updateMultiQuiz() {
   const options = mq.options
     .map((o) => {
       const cls = !o.selected ? "" : o.right ? "mopt-right" : "mopt-wrong";
-      const mark = !o.selected ? "" : o.right ? "✅" : "✗";
-      return `<button class="quiz-option multi-option ${cls}" data-action="multi-option" data-value="${o.value}" ${o.selected ? "disabled" : ""}>${o.label}${mark ? ` <span class="mopt-mark">${mark}</span>` : ""}</button>`;
+      return `<button class="quiz-option multi-option ${cls}" data-action="multi-option" data-value="${o.value}" ${o.selected ? "disabled" : ""}>${o.label}</button>`;
     })
     .join("");
 
@@ -501,16 +532,15 @@ function updateMultiQuiz() {
           : ""
       }
       <div class="quiz-options multi-options">${options}</div>
-      ${
-        mq.done
-          ? `<div class="multi-progress">已选齐，正在继续剧情…</div>`
-          : `<div class="multi-progress">点选你认为有效的核查动作，选对或选错都会立即标记</div>`
-      }
     </div>`;
 
   const panel = el.querySelector(".quiz-panel");
   if (panel) {
+    // 点击选项会重建面板，先记住滚动位置再还原，避免下方按钮点一下就跳回顶部
+    const prevScroll = panel.querySelector(".multi-quiz-body")?.scrollTop || 0;
     panel.innerHTML = body;
+    const newBody = panel.querySelector(".multi-quiz-body");
+    if (newBody) newBody.scrollTop = prevScroll;
   } else {
     el.innerHTML = `<div class="quiz-dim"></div><div class="quiz-panel">${body}</div>`;
   }
@@ -759,7 +789,7 @@ function handleLevel2Image(key) {
   if (key === "duibi" && level2Stage === "duibi") {
     store.playSound("click");
     store.activateHotspot("duibi");
-    store.openOverlay("photo", ASSETS.IMAGES.duibi, "患者使用前后对比图");
+    store.openOverlay("photo", ASSETS.IMAGES.duibi, "");
     store.clearHint();
     return;
   }
@@ -769,11 +799,25 @@ function handleLevel2Image(key) {
     store.showMultiQuiz(GAME_STORY.level2Multi);
     return;
   }
-  // 其它情况（如提前点专家图）：只打开看图，不推进流程
+  // 专家图在作答前后都可再次放大查看（不推进流程）。
+  // 血压图不在此列：一旦触发过剧情就彻底锁定，不能再点击放大。
   if (key === "zhuanjia") {
     store.playSound("click");
     store.openOverlay("photo", ASSETS.IMAGES.zhuanjia, "专家介绍图");
   }
+  // key === "duibi" 且已触发剧情：什么都不做，图片不可再打开。
+}
+
+// 血压图点中红框后立刻把群聊里那张图片锁死：去掉 data-action/data-hotspot
+// 与可点击样式，避免玩家再次点击时又能放大、甚至再次触发剧情。
+function lockDuibiMessageImage() {
+  const img = document.querySelector(
+    '#chat-container img[data-hotspot="duibi"]',
+  );
+  if (!img) return;
+  img.removeAttribute("data-action");
+  img.removeAttribute("data-hotspot");
+  img.classList.remove("clickable");
 }
 
 // 热区点中后的统一回调：由当前所在关卡/阶段决定后续剧情
@@ -785,9 +829,11 @@ function onHotspotHit() {
     store.deactivateHotspot();
     store.closeOverlay();
     if (key === "duibi") {
+      // 第一次点中红框即锁定群聊里的血压图：之后不能再点击放大，也不会再触发剧情
+      level2Stage = "zhuanjia";
+      lockDuibiMessageImage();
       // 对比图点中：播“只是图、血压是文字打上去”的剧情，再引导点专家图
       store.playScript(GAME_STORY.level2AfterDuibi, () => {
-        level2Stage = "zhuanjia";
         store.triggerHint(GAME_STORY.level2Hints.zhuanjia, 3600);
       });
     } else if (key === "zhuanli") {
@@ -813,7 +859,6 @@ function startLevel3() {
   store.state.level = 3;
   store.playScript(GAME_STORY.level3Opening, () => {
     store.showQuiz("L3_platform");
-    store.triggerHint("认准国家官方平台，别被包装盒上的字带偏~", 2600);
   });
 }
 
@@ -945,9 +990,55 @@ app.addEventListener("click", (e) => {
 });
 
 // ============================================================
+// 悬浮提示按钮：根据当前环节给出上下文提示
+// ============================================================
+function hintLogic() {
+  store.playSound("click");
+  const s = store.state;
+  if (s.level === 0) {
+    store.triggerHint("💡 提示：看看群里聊什么，先做出你的选择~", 2800);
+  } else if (s.level === 1) {
+    if (s.quiz.show) {
+      store.triggerHint(s.quiz.wrongHint || "💡 提示：以个人身份注册的账号，不能直接当成认证的机构官方账号~", 2800);
+    } else if (s.overlay === "article") {
+      store.triggerHint(s.articleWords.length < articleWordsTotal
+        ? "💡 提示：点文中那些“听起来高级、看不懂”的词，把它们圈出来！"
+        : "💡 提示：可疑词都圈好啦，点右上角进入公众号主页查主体~", 3000);
+    } else if (s.overlay === "oa") {
+      store.triggerHint(s.oaSub === "profile"
+        ? "💡 提示：看看这个公众号的“主体”是谁？点主体资料进去查查~"
+        : "💡 提示：主体只是个人，却在发医疗疗效内容——这就是破绽！选对答案~", 3000);
+    } else {
+      store.triggerHint("💡 提示：点击刘姨转发的推文，一起看看这篇文章吧~", 2800);
+    }
+  } else if (s.level === 2) {
+    if (s.multiQuiz.show) {
+      store.triggerHint("💡 提示：找出夸大疗效、伪科学的广告话术，选够4个正确项~", 3000);
+    } else if (s.overlay === "photo" && s.hotspot.active) {
+      store.triggerHint("💡 提示：点图片里标红的区域，找出关键破绽！", 3000);
+    } else if (level2Stage === "duibi") {
+      store.triggerHint("💡 提示：点击梅姨发的血压对比图，看看图里藏了什么~", 3000);
+    } else {
+      store.triggerHint("💡 提示：点击老周发的专家介绍图，看看有什么问题~", 3000);
+    }
+  } else if (s.level === 3) {
+    if (s.quiz.show) {
+      store.triggerHint(s.quiz.wrongHint || "💡 提示：再想想，选出正确的答案~", 3000);
+    } else if (s.overlay === "photo" && s.hotspot.active) {
+      store.triggerHint("💡 提示：点专利截图里标红的区域，找出“外观设计”的说明！", 3000);
+    } else {
+      store.triggerHint("💡 提示：点击老周发的专利截图，查查这个“专利”的真面目~", 3000);
+    }
+  } else {
+    store.triggerHint("💡 提示：已经通关啦，可以查看知识卡片或返回主页~", 2800);
+  }
+}
+
+// ============================================================
 // 启动
 // ============================================================
 renderApp();
+bindHintDrag(hintLogic);
 store.subscribe(syncUI);
 syncUI();
 

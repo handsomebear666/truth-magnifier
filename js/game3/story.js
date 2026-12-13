@@ -93,16 +93,14 @@ const GAME_STORY = {
     source: "康寿养生堂",
     time: "2026年9月28日 11:56",
     body:
-      `<img class="article-inline-img article-cover-img" src="${ASSETS.IMAGES.liliaoyi}" alt="量子暗物质太赫兹理疗仪" />` +
       "本产品由[[nobel|诺贝尔奖团队]]倾力研发，采用颠覆性的[[quantum|量子]]技术与[[dark|暗物质]]波，能够[[cell|直达细胞深处]]，" +
-      "又通过[[thz|太赫兹]]共振[[meridian|打通经络]]，激活人体[[heal|自愈力]]。每天照一照，高血压、糖尿病、失眠、颈椎病全跑掉！<br><br>" +
-      `<div class="article-inline-text">本产品由罗伯特·科赫·琼斯博士 （Dr. Robert Koch Jones）及其团队所研制，罗伯特·科赫·琼斯博士曾获“联合国世界卫生组织（WHO）人类健康突出贡献金奖”；“国际皇家医学科学院（IRMS）终身成就勋章”；“21世纪量子生物医学与靶向理疗杰出贡献奖”；“美国哈佛国际传统医学院荣誉博士及终身成就奖”；“全球慢性病与疑难杂症康复工程突出贡献人物”；“国际风湿骨病与疼痛防治联合会首席专家金奖”；“亚太地区世界卫生交流协会特聘专家金杯奖”</div>` +
+      "又通过[[thz|太赫兹]]共振[[meridian|打通经络]]，激活人体[[heal|自愈力]]。每天照一照，高血压、糖尿病、失眠、颈椎病全跑掉！<br>" +
+      `<img class="article-inline-img article-cover-img" src="${ASSETS.IMAGES.liliaoyi}" alt="量子暗物质太赫兹理疗仪" />` +
+      `<div class="article-inline-text"><br>罗伯特·科赫·琼斯博士 （Dr. Robert Koch Jones）为本产品研发第一负责人，曾获“联合国世界卫生组织（WHO）人类健康突出贡献金奖”；“国际皇家医学科学院（IRMS）终身成就勋章”；“21世纪量子生物医学与靶向理疗杰出贡献奖”；“美国哈佛国际传统医学院荣誉博士及终身成就奖”；“全球慢性病与疑难杂症康复工程突出贡献人物”；“国际风湿骨病与疼痛防治联合会首席专家金奖”；“亚太地区世界卫生交流协会特聘专家金杯奖”。</div>` +
       `<img class="article-inline-img" src="${ASSETS.IMAGES.zhuanjia}" alt="专家介绍图" />` +
-      "<br><br>" +
-      "限时特惠，前 100 名再送价值 998 元能量手环！<br><br>" +
       `<div class="article-inline-text">患者罗阿姨曾是高血压患者，在使用了两个月量子暗物质太赫兹理疗仪后，血压逐渐趋于平稳。</div>` +
       `<img class="article-inline-img" src="${ASSETS.IMAGES.duibi}" alt="患者使用前后对比图" />` +
-      `<img class="article-inline-img" src="${ASSETS.IMAGES.liliaoyi}" alt="量子暗物质太赫兹理疗仪" />`,
+      "<br>限时特惠，前 100 名再送价值 998 元能量手环！<br>" ,
     words: {
       nobel: { tip: "✅ “诺贝尔奖团队”：诺奖得主姓名呢？团队单位呢？什么都没说。" },
       quantum: { tip: "✅ “量子”是物理学概念，不能因为听起来高级，就被拿来包装保健产品。" },
@@ -284,7 +282,7 @@ const GAME_STORY = {
   // 题目一答对后剧情（含专利截图）
   level3Correct: [
     { sender: "我", isMe: true, text: "查专利要去国家知识产权局官方专利检索系统" },
-    { sender: "我", isMe: true, text: "由国家知识产权局（CNIPA）主办并维护的官方专利信息服务平台" },
+    { sender: "我", isMe: true, text: "是由国家知识产权局主办并维护的官方专利信息服务平台" },
     { sender: "我", isMe: true, text: "而且是免费的！" },
     { sender: "老周", avatar: "uncle", text: "学到了，我去这个平台找找这个专利看看" },
     {
@@ -319,6 +317,7 @@ const GAME_STORY = {
       sender: "我",
       isMe: true,
       type: "image",
+      action: "open-photo",
       image: ASSETS.IMAGES.device,
       caption: "国家药监局查询结果",
     },

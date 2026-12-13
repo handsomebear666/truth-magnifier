@@ -34,6 +34,7 @@ function renderApp() {
         </div>
 
         <div id="systemToast" class="system-hint-toast"><span id="toast-text"></span></div>
+        ${hintButtonHtml()}
       </div>
     </div>`;
 }
@@ -48,12 +49,19 @@ function messageHtml(msg) {
 
   const avatar = msg.avatar || meImg4;
   const action = msg.action ? `data-action="${msg.action}"` : "";
+  // 图片所在关卡的剧情已推进过去后彻底锁定（与 game3 的 duibi 图一致）：
+  // 不再渲染 clickable / data-action / data-image-key，无法再点击放大或重复触发剧情。
+  const imgLevel = msg.imageKey ? IMAGE_LEVELS[msg.imageKey] : 0;
+  const imageLocked = !!imgLevel && store.state.level > imgLevel;
+  const imageAction = imageLocked ? "" : action;
+  const imageKeyAttr = imageLocked ? "" : `data-image-key="${msg.imageKey || ""}"`;
+  const clickable = imageLocked ? "" : "clickable";
   let content;
   if (msg.type === "image") {
     // 截图素材尚未设计完成：没有图片链接时渲染可点击的文字占位图卡
     content = msg.image
-      ? `<img src="${msg.image}" class="msg-image clickable" ${action} data-image-key="${msg.imageKey || ""}" alt="${msg.caption || ""}" />`
-      : `<div class="g4-image-placeholder clickable" ${action} data-image-key="${msg.imageKey || ""}">
+      ? `<img src="${msg.image}" class="msg-image ${clickable}" ${imageAction} ${imageKeyAttr} alt="${msg.caption || ""}" />`
+      : `<div class="g4-image-placeholder ${clickable}" ${imageAction} ${imageKeyAttr}>
            <div class="g4-ph-thumb">🖼️</div>
            <div class="g4-ph-meta"><strong>${msg.caption || "图片"}</strong><span>点击查看大图</span></div>
          </div>`;
@@ -81,6 +89,25 @@ function messageHtml(msg) {
 }
 
 let renderedIds = [];
+function scrollChatToBottom() {
+  const chat = document.getElementById("chat-container");
+  if (chat) chat.scrollTop = chat.scrollHeight;
+}
+
+// 消息是增量追加的，level 推进时旧图片 DOM 不会重渲染。
+// 参照 game3 的 lockDuibiMessageImage：剧情已过去的图片直接移除点击能力。
+function lockRenderedImages() {
+  const chat = document.getElementById("chat-container");
+  if (!chat) return;
+  chat.querySelectorAll("[data-image-key]").forEach((el) => {
+    const imgLevel = IMAGE_LEVELS[el.dataset.imageKey];
+    if (imgLevel && store.state.level > imgLevel) {
+      el.removeAttribute("data-action");
+      el.removeAttribute("data-image-key");
+      el.classList.remove("clickable");
+    }
+  });
+}
 function renderMessages() {
   const chat = document.getElementById("chat-container");
   if (!chat) return;
@@ -96,6 +123,15 @@ function renderMessages() {
   }
   renderedIds = ids;
   chat.scrollTop = chat.scrollHeight;
+  lockRenderedImages();
+
+  // 图片刚插入时高度还是 0，加载完成后会撑高内容；等它加载完再滚一次，
+  // 保证图片消息像 game3 一样完整显示，不必玩家自己滚动。
+  chat.querySelectorAll("img.msg-image").forEach((img) => {
+    if (img.complete) return;
+    img.addEventListener("load", scrollChatToBottom, { once: true });
+    img.addEventListener("error", scrollChatToBottom, { once: true });
+  });
 }
 
 // ============================================================
@@ -111,17 +147,13 @@ function inspectPageHtml() {
   let shot;
 
   if (image) {
-    // 图片到位后的模式：按 ASSETS.HOTSPOTS 百分比坐标覆盖可点击热区
-    const zones = def.flaws
-      .map((flaw, i) => {
-        const z = (ASSETS.HOTSPOTS[def.imageKey] || [])[i];
-        if (!z) return "";
-        const isFound = found.includes(flaw.id);
+    // 图片到位后的模式：按标注图的像素测量覆盖热区；点中后显示红色方框（参照 game2 的 red box）
+    const zones = (ASSETS.HOTSPOTS[def.imageKey] || [])
+      .map((z, i) => {
+        const isFound = found.includes(z.flaw);
         return `<div class="g4-hotspot ${isFound ? "found" : ""}"
           style="left:${z.left}%;top:${z.top}%;width:${z.width}%;height:${z.height}%"
-          ${isFound ? "" : `data-action="find-flaw" data-flaw="${flaw.id}"`}>
-          ${isFound ? "✅" : ""}
-        </div>`;
+          ${isFound ? "" : `data-action="find-flaw" data-flaw="${z.flaw}"`}></div>`;
       })
       .join("");
     shot = `<div class="g4-shot-image"><img src="${image}" alt="${def.caption}" />${zones}</div>`;
@@ -163,7 +195,7 @@ function inspectPageHtml() {
     <div class="page-sheet g4-inspect-sheet">
       <div class="page-topbar photo-topbar">
         <div class="page-topbar-back" data-action="close-inspect">返回聊天</div>
-        <div class="page-topbar-title">${def.chapter} · 找出 3 处问题</div>
+        <div class="page-topbar-title"></div>
         <div class="page-topbar-right"></div>
       </div>
       <div class="g4-inspect-warning">${def.warning}</div>
@@ -303,7 +335,6 @@ function startLevel(level) {
     store.triggerHint(GAME_STORY.levels[1].hint, 4000);
     return;
   }
-  store.pushMessage({ type: "sys", text: GAME_STORY.levels[level - 1].success.transition });
   store.playScript(GAME_STORY.levelOpenings[level], () => {
     store.triggerHint(GAME_STORY.levels[level].hint, 4000);
   });
@@ -449,9 +480,42 @@ window.addEventListener("pagehide", () => store.stopAllAudio());
 window.addEventListener("popstate", () => leaveGame());
 
 // ============================================================
+// 悬浮提示按钮：根据当前关卡给出上下文提示
+// ============================================================
+function hintLogic() {
+  store.playSound("click");
+  const s = store.state;
+  if (s.level === 0) {
+    store.triggerHint("💡 提示：先看看群里聊什么吧~", 2800);
+  } else if (s.level >= 1 && s.level <= 3) {
+    const def = GAME_STORY.levels[s.level];
+    if (s.overlay === "inspect") {
+      // 提示文案由当前关卡的破绽数据动态生成，与“发现破绽”一一对应：
+      // 改了 story.js 里任一破绽的 label/tip，这里会同步，不会出现提示与破绽对不上的情况。
+      const inspectDef = GAME_STORY.levels[s.inspectLevel] || def;
+      const flaws = inspectDef ? inspectDef.flaws : [];
+      const list = flaws.map((f, i) => `${i + 1}.${f.label}`).join("、");
+      store.triggerHint(
+        flaws.length
+          ? `💡 提示：这张截图藏有 ${flaws.length} 处破绽——${list}，逐一点出来！`
+          : "💡 提示：仔细看看这张截图，把可疑的地方点出来！",
+        3600,
+      );
+    } else if (s.choice.show) {
+      store.triggerHint("💡 提示：结合刚才找到的破绽，选择理性辟谣的那一项~", 3000);
+    } else {
+      store.triggerHint(def && def.hint ? "💡 提示：" + def.hint : `💡 提示：点击群里发的截图，找出 ${def ? def.flaws.length : 3} 处破绽吧~`, 3000);
+    }
+  } else {
+    store.triggerHint("💡 提示：已经通关啦，可以查看知识卡片或返回主页~", 2800);
+  }
+}
+
+// ============================================================
 // 启动
 // ============================================================
 renderApp();
+bindHintDrag(hintLogic);
 store.subscribe(syncUI);
 syncUI();
 

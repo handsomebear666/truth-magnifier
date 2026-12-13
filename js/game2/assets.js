@@ -27,6 +27,8 @@ const ASSETS = {
   AUDIO: {
     bgm: asset("assets/game2/audio/bgm.mp3"),
     click: asset("assets/game2/audio/click.mp3"),
+    message: asset("assets/game2/audio/message.mp3"),
+    confetti: asset("assets/game2/audio/confetti.mp3"),
   },
   COVERS: {
     news_banner: asset("assets/game2/img/news_banner.png"),

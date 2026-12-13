@@ -202,8 +202,7 @@ const senderAvatarMap = {
   老周: ASSETS.AVATARS.laozhou,
   刘阿姨: ASSETS.AVATARS.liuayi,
   阿宁: ASSETS.AVATARS.aning,
-  小陈: ASSETS.AVATARS.xiaochen,
-  李科长: ASSETS.AVATARS.leke,
+  街道办小陈: ASSETS.AVATARS.xiaochen,
   王叔叔: ASSETS.AVATARS.wang,
 };
 
@@ -323,6 +322,13 @@ function createStore() {
     if (!msg.avatar && msg.sender && senderAvatarMap[msg.sender]) {
       msg.avatar = senderAvatarMap[msg.sender];
     }
+    // 撤回消息：隐藏此前发出的对应截图 / 文字
+    if (msg.recallImageKey || msg.recallText) {
+      state.messages.forEach((m) => {
+        if (msg.recallImageKey && m.imageKey === msg.recallImageKey) m.hidden = true;
+        if (msg.recallText && m.text === msg.recallText) m.hidden = true;
+      });
+    }
     state.messages.push({ id: Date.now() + Math.random(), hidden: false, ...msg });
     if (!msg.isMe && msg.type !== "sys" && msg.type !== "time") playSound("message");
     notify();
@@ -336,6 +342,11 @@ function createStore() {
     scriptArray.forEach((item, index) => {
       const delay = item.delay !== undefined ? item.delay : index * SCRIPT_STEP;
       setGameTimeout(() => {
+        // toast：仅短暂弹出提示气泡，不进入聊天记录
+        if (item.type === "toast") {
+          triggerHint(item.text, 1800);
+          return;
+        }
         pushMessage({
           sender: item.sender,
           text: item.text,
@@ -347,6 +358,8 @@ function createStore() {
           avatar: item.avatar ? ASSETS.AVATARS[item.avatar] : undefined,
           isMe: !!item.isMe,
           extraClass: item.extraClass,
+          recallImageKey: item.recallImageKey,
+          recallText: item.recallText,
         });
       }, delay);
       if (delay > maxDelay) maxDelay = delay;

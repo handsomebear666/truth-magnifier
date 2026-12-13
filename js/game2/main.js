@@ -225,7 +225,7 @@ function handleDialogueClick() {
   }
 
   const line = currentLine();
-  if (line?.id === 4 && line.customAction === "badEnd") {
+  if (line?.customAction === "badEnd") {
     store.setGameResult(
       "lose",
       "你没有成功劝阻妈妈，她点击了钓鱼链接，她的钱被转走了！",
@@ -363,6 +363,7 @@ function syncUI() {
     lastGameResult = s.gameResult;
     if (s.gameResult === "win") {
       completeLevel(1);
+      store.playSound("confetti"); // 通关礼炮声
       resultData = { type: "success" };
       showResultPopup = true;
     } else if (s.gameResult === "lose") {
@@ -550,10 +551,8 @@ function hintLogic() {
       );
     }
   } else if (s.gameLevel === 3) {
-    if (!s.foundFlawsL3.includes("info")) {
-      store.showToast("💡 提示：在群里点击发链接的‘张大姐’的头像！");
-    } else if (!s.foundFlawsL3.includes("moments")) {
-      store.showToast("💡 提示：点击它的‘朋友圈’，看看里面平时发什么？");
+    if (!s.foundFlawsL3.includes("moments")) {
+      store.showToast("💡 提示：在群里点击发链接的‘张大姐’的头像，再点它的‘朋友圈’看看！");
     } else if (!s.foundFlawsL3.includes("add")) {
       store.showToast("💡 提示：退回资料页，看最下方那颗大按钮写着什么！");
     } else if (!s.foundFlawsL3.includes("real")) {

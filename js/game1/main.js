@@ -71,6 +71,8 @@ function renderApp() {
 
     <div id="systemToast" class="system-hint-toast"><span id="toast-text"></span></div>
 
+    ${hintButtonHtml()}
+
     <div id="inspector-overlay" class="inspector-overlay" style="display:none">
       <div class="inspector-close" data-action="inspector-close">返回聊天</div>
       <div class="inspector-img-box">
@@ -642,9 +644,45 @@ app.addEventListener("click", (e) => {
 });
 
 // ============================================================
+// 悬浮提示按钮：根据当前关卡给出上下文提示
+// ============================================================
+function hintLogic() {
+  store.playSound("click");
+  const s = store.state;
+  const f = s.flaws;
+  if (s.activeOverlay === "inspector") {
+    if (!(f.inspector.mountain && f.inspector.billboard && f.inspector.ai))
+      store.triggerHint("💡 提示：这张图有3处破绽——雪山、扭曲的广告牌文字、AI水印，点出来！", 3000);
+    else
+      store.triggerHint("💡 提示：破绽都找到啦，接下来回答群里的问题~", 2500);
+  } else if (s.activeOverlay === "taobao") {
+    if (!(f.taobao.url && f.taobao.countdown && f.taobao.password))
+      store.triggerHint("💡 提示：这个钓鱼网站有3处破绽——奇怪的网址后缀、虚假倒计时、索要银行卡密码！", 3200);
+    else
+      store.triggerHint("💡 提示：破绽找齐了，回复三姑劝她别填~", 2500);
+  } else if (s.activeOverlay === "facetime") {
+    if (!(f.facetime.channel && f.facetime.transfer && f.facetime.screenshare))
+      store.triggerHint("💡 提示：视频诈骗3处破绽——外部软件通话、安全账户转账、要求屏幕共享！", 3200);
+    else
+      store.triggerHint("💡 提示：破绽找齐了，快回复制止老爸~", 2500);
+  } else if (s.showDrawer) {
+    store.triggerHint("💡 提示：结合刚才找到的破绽，选出正确的回复~", 2500);
+  } else if (s.currentLevel === 1) {
+    store.triggerHint("💡 提示：点击二大爷发的图片，放大看看吧~", 2500);
+  } else if (s.currentLevel === 2) {
+    store.triggerHint("💡 提示：点击三姑发的购物链接，进去找找破绽~", 2500);
+  } else if (s.currentLevel === 3) {
+    store.triggerHint("💡 提示：点击老爸收到的视频通话邀请~", 2500);
+  } else {
+    store.triggerHint("💡 提示：先看看群里的聊天内容吧~", 2500);
+  }
+}
+
+// ============================================================
 // 启动
 // ============================================================
 renderApp();
+bindHintDrag(hintLogic);
 store.subscribe(syncUI);
 syncUI();
 
