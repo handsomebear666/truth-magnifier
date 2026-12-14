@@ -45,10 +45,22 @@ function loadOneAsset(url) {
   });
 }
 
+// 资源清单缓存：主页空闲时预取，点卡片时直接用，省掉点击后的那次网络往返
+const assetListCache = new Map();
+
 async function collectGameAssets(gameId) {
+  if (assetListCache.has(gameId)) return assetListCache.get(gameId);
   const res = await fetch(`js/${gameId}/assets.js`);
   if (!res.ok) return [];
-  return extractAssetUrls(await res.text());
+  const urls = extractAssetUrls(await res.text());
+  assetListCache.set(gameId, urls);
+  return urls;
+}
+
+function prefetchAssetLists() {
+  Object.keys(GAME_PAGES).forEach((id) => {
+    collectGameAssets(id).catch(() => {});
+  });
 }
 
 // 限制并发数，逐个加载并在每次完成后回报进度
@@ -103,13 +115,20 @@ function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// 加载很快（多为缓存命中）时根本不显示进度界面，避免“闪一下加载页”的拖沓感
+const PRELOAD_SHOW_DELAY = 300;
+
 async function enterGame(game) {
   const page = GAME_PAGES[game.id];
   if (!page) return;
 
   sessionStorage.setItem("fromHome", "true");
-  showPreloadOverlay(game.title);
-  updatePreloadProgress(0);
+
+  // 只有超过阈值还没加载完，才显示进度界面
+  const overlayTimer = setTimeout(() => {
+    showPreloadOverlay(game.title);
+    updatePreloadProgress(0);
+  }, PRELOAD_SHOW_DELAY);
 
   try {
     const urls = await collectGameAssets(game.id);
@@ -119,8 +138,9 @@ async function enterGame(game) {
     // 本地 file:// 打开或读取失败时直接进入，不阻塞游玩
   }
 
+  clearTimeout(overlayTimer);
   updatePreloadProgress(1);
-  await wait(400);
+  // 已显示的进度界面无需手动移除：页面跳转时会随之卸载，避免闪回主页
   window.location.href = page;
 }
 
@@ -270,4 +290,11 @@ function renderHome() {
       }
     }
   });
+
+  // 主页渲染完就空闲预取四个游戏的资源清单，点击卡片时无需再等这次请求
+  if (typeof requestIdleCallback === "function") {
+    requestIdleCallback(prefetchAssetLists, { timeout: 2000 });
+  } else {
+    setTimeout(prefetchAssetLists, 300);
+  }
 }

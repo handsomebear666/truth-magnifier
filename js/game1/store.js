@@ -218,6 +218,7 @@ function defaultFlaws() {
 function createStore() {
   const state = {
     activeOverlay: "loading",
+    scriptPlaying: false, // 剧情自动播放中：提示按钮只提示先看看聊天，不剧透后续操作
     currentLevel: 0,
     messages: [],
     toastText: "",
@@ -251,6 +252,7 @@ function createStore() {
   const clearAllTimers = () => {
     timers.forEach((timer) => clearTimeout(timer));
     timers = [];
+    state.scriptPlaying = false;
   };
 
   // ----- 游戏重置 -----
@@ -313,6 +315,7 @@ function createStore() {
 
   // ----- 剧本播放引擎 -----
   const playScript = (scriptArray, onComplete) => {
+    state.scriptPlaying = true;
     let maxDelay = 0;
     scriptArray.forEach((item) => {
       setGameTimeout(() => {
@@ -328,9 +331,10 @@ function createStore() {
       }, item.delay);
       if (item.delay > maxDelay) maxDelay = item.delay;
     });
-    if (onComplete) {
-      setGameTimeout(onComplete, maxDelay + 1500);
-    }
+    setGameTimeout(() => {
+      state.scriptPlaying = false;
+      if (onComplete) onComplete();
+    }, maxDelay + 1500);
   };
 
   // ----- 撤回消息 -----

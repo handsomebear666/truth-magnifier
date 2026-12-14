@@ -444,6 +444,8 @@ app4.addEventListener("click", (e) => {
       goHome();
       break;
     case "inspect": {
+      // 剧情仍在播放时禁止打开图片，必须等这一阶段剧情走完
+      if (store.state.scriptPlaying) break;
       const key = target.dataset.imageKey;
       if (key && IMAGE_LEVELS[key]) openInspect(IMAGE_LEVELS[key]);
       break;
@@ -485,6 +487,11 @@ window.addEventListener("popstate", () => leaveGame());
 function hintLogic() {
   store.playSound("click");
   const s = store.state;
+  // 剧情正在自动播放时不剧透后续操作，先引导玩家看完聊天
+  if (s.scriptPlaying) {
+    store.triggerHint("💡 提示：先看看大家在聊什么~", 2500);
+    return;
+  }
   if (s.level === 0) {
     store.triggerHint("💡 提示：先看看群里聊什么吧~", 2800);
   } else if (s.level >= 1 && s.level <= 3) {

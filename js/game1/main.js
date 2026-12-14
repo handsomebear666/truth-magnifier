@@ -446,6 +446,8 @@ function handleImageClick(src) {
 }
 
 function handleLinkClick(type) {
+  // 剧情还在播放时不允许点开聊天里的媒体内容（链接/图片），等这段剧情走完
+  if (store.state.scriptPlaying) return;
   store.playSound("click");
   if (type === "taobao") {
     store.state.activeOverlay = "taobao";
@@ -604,9 +606,10 @@ function closeFacetime() {
 // 事件代理
 // ============================================================
 app.addEventListener("click", (e) => {
-  // 图片点击 → 放大查看
+  // 图片点击 → 放大查看（剧情播放期间不允许点击，等这一段剧情走完）
   const img = e.target.closest(".msg-image");
   if (img) {
+    if (store.state.scriptPlaying) return;
     handleImageClick(img.dataset.imageSrc || img.src);
     return;
   }
@@ -649,6 +652,11 @@ app.addEventListener("click", (e) => {
 function hintLogic() {
   store.playSound("click");
   const s = store.state;
+  // 剧情正在自动播放时不剧透后续操作，先引导玩家看完聊天
+  if (s.scriptPlaying) {
+    store.triggerHint("💡 提示：先看看大家在聊什么~", 2500);
+    return;
+  }
   const f = s.flaws;
   if (s.activeOverlay === "inspector") {
     if (!(f.inspector.mountain && f.inspector.billboard && f.inspector.ai))

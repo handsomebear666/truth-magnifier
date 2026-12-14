@@ -1188,6 +1188,15 @@
   opacity: 1;
   bottom: 85px;
 }
+/* 答题面板打开时把气泡移到顶部，避免盖住下方选项 */
+.system-hint-toast.toast-top {
+  top: 56px;
+  bottom: auto;
+}
+.system-hint-toast.toast-top.show {
+  top: 68px;
+  bottom: auto;
+}
 
 /* ---------- 礼花 ---------- */
 .game3-confetti {

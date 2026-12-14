@@ -59,4 +59,10 @@ const ASSETS = {
       { left: 31.7, top: 85.4, width: 68.3, height: 13.2 },
     ],
   },
+
+  // 每张热区图代表几处破绽（专利图虽画了两个红框，但同属“外观设计说明”这一处破绽）
+  HOTSPOT_FLAWS: {
+    duibi: 1,
+    zhuanli: 1,
+  },
 };

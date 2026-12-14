@@ -456,6 +456,11 @@ function handleResultAction(action) {
 }
 
 function dispatchAction(action, target) {
+  // 剧情还在推进（对话打字中）时禁止点开图片/推文等手机内容，
+  // 必须等这一句剧情走完（isTyping=false）才允许点击。
+  const MEDIA_ACTIONS = ["toggle-phone", "nav", "l1", "l3", "handle-avatar"];
+  if (isTyping && MEDIA_ACTIONS.includes(action)) return;
+
   switch (action) {
     case "dialogue-click":
       handleDialogueClick();
@@ -530,6 +535,11 @@ function bindDelegation() {
 // ---- HintButton：拖拽 + 点击提示 ----
 function hintLogic() {
   const s = store.state;
+  // 剧情正在推进（打字动画播放中）时不剧透后续操作，先引导玩家看完聊天
+  if (isTyping) {
+    store.showToast("💡 提示：先看看大家在聊什么~");
+    return;
+  }
   if (s.gameLevel === 1) {
     if (s.activePhonePage.startsWith("oa-")) {
       if (!s.foundFlawsL1.includes("typo")) {

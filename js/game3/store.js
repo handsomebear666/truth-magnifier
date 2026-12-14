@@ -260,6 +260,7 @@ function createStore() {
     messages: [],
     groupName: GAME_STORY.title,
     level: 0, // 0 开场 / 1 环节一 / 2 环节二 / 3 环节三 / 4 通关
+    scriptPlaying: false, // 剧情自动播放中：提示按钮只提示先看看聊天，不剧透后续操作
     overlay: "none", // none | article | oa | photo | patent-result | device-result | certificate | fail
     overlayImage: "",
     overlayImageCaption: "",
@@ -302,6 +303,7 @@ function createStore() {
   const clearAllTimers = () => {
     timers.forEach((timer) => clearTimeout(timer));
     timers = [];
+    state.scriptPlaying = false;
   };
 
   // ----- 音频控制 -----
@@ -410,6 +412,7 @@ function createStore() {
   // 最后一条消息发出后，再等这个间隔才触发后续（如失败/通关弹窗）
   const SCRIPT_TAIL = 2000;
   const playScript = (scriptArray, onComplete) => {
+    state.scriptPlaying = true;
     let maxDelay = 0;
     scriptArray.forEach((item, index) => {
       const delay = item.delay !== undefined ? item.delay : index * SCRIPT_STEP;
@@ -433,9 +436,10 @@ function createStore() {
       }, delay);
       if (delay > maxDelay) maxDelay = delay;
     });
-    if (onComplete) {
-      setGameTimeout(onComplete, maxDelay + SCRIPT_TAIL);
-    }
+    setGameTimeout(() => {
+      state.scriptPlaying = false;
+      if (onComplete) onComplete();
+    }, maxDelay + SCRIPT_TAIL);
   };
 
   // ----- 覆盖层 -----
@@ -491,8 +495,7 @@ function createStore() {
       return true;
     }
     q.wrong = true;
-    q.feedback = q.wrongHint;
-    notify();
+    // 答错反馈改用气泡提示（在调用方触发），不再在选项下方内联显示
     return false;
   };
 
@@ -558,7 +561,8 @@ function createStore() {
     };
     notify();
   };
-  // 逐项作答：选中即锁定该项的对错；4 个正确项全部选对付全部完成
+  // 逐项作答：选中即锁定该项的对错；所有正确项被选中即完成
+  // 注意：完成判定只看“正确项是否都被点过”，不依赖 right 字段，也不要求错误项被点
   const answerMulti = (value) => {
     const mq = state.multiQuiz;
     const opt = mq.options.find((o) => o.value === value);
@@ -566,7 +570,7 @@ function createStore() {
     opt.selected = true;
     opt.right = opt.correct; // 对✅ 错✗
     vibrate(30);
-    mq.done = mq.options.filter((o) => o.correct).every((o) => o.selected && o.right);
+    mq.done = mq.options.filter((o) => o.correct).every((o) => o.selected);
     notify();
     return mq.done;
   };

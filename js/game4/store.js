@@ -215,6 +215,7 @@ function createStore() {
     messages: [],
     groupName: GAME_STORY.title,
     level: 0, // 0 开场 / 1 健康谣言 / 2 假通知 / 3 气象谣言 / 4 通关
+    scriptPlaying: false, // 剧情自动播放中：提示按钮只提示先看看聊天，不剧透后续操作
     overlay: "none", // none | inspect | certificate | fail
     inspectLevel: 0, // 当前正在核查的关卡号
     foundFlaws: [], // 当前截图已找到的破绽 id
@@ -245,6 +246,7 @@ function createStore() {
   const clearAllTimers = () => {
     timers.forEach((timer) => clearTimeout(timer));
     timers = [];
+    state.scriptPlaying = false;
   };
 
   // ----- 音频控制 -----
@@ -338,6 +340,7 @@ function createStore() {
   const SCRIPT_STEP = 2000;
   const SCRIPT_TAIL = 2000;
   const playScript = (scriptArray, onComplete) => {
+    state.scriptPlaying = true;
     let maxDelay = 0;
     scriptArray.forEach((item, index) => {
       const delay = item.delay !== undefined ? item.delay : index * SCRIPT_STEP;
@@ -364,7 +367,10 @@ function createStore() {
       }, delay);
       if (delay > maxDelay) maxDelay = delay;
     });
-    if (onComplete) setGameTimeout(onComplete, maxDelay + SCRIPT_TAIL);
+    setGameTimeout(() => {
+      state.scriptPlaying = false;
+      if (onComplete) onComplete();
+    }, maxDelay + SCRIPT_TAIL);
   };
 
   // ----- 覆盖层 -----

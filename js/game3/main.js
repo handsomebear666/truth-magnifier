@@ -58,9 +58,13 @@ function messageHtml(msg) {
   }
 
   const avatar = msg.avatar || meImg;
-  // 血压图(duibi)一旦触发过剧情（level2Stage 已离开 duibi），就彻底锁定：
-  // 不再渲染 data-action/data-hotspot/clickable，无法再放大，也不会再触发任何剧情。
-  const imageLocked = msg.hotspot === "duibi" && level2Stage !== "duibi";
+  // 血压图(duibi)触发过剧情（stage 离开 duibi）、专家图(zhuanjia)作答完成（stage=done）、
+  // 专利图(zhuanli)点中红框触发剧情后，都彻底锁定：不再渲染 data-action/data-hotspot/clickable，
+  // 无法再放大或重复触发剧情。
+  const imageLocked =
+    (msg.hotspot === "duibi" && level2Stage !== "duibi") ||
+    (msg.hotspot === "zhuanjia" && level2Stage === "done") ||
+    (msg.hotspot === "zhuanli" && patentTriggered);
   const action = msg.action && !imageLocked ? `data-action="${msg.action}"` : "";
   const hotspot = msg.hotspot && !imageLocked ? `data-hotspot="${msg.hotspot}"` : "";
   let content;
@@ -318,14 +322,15 @@ function photoPageHtml() {
     .join("");
 
   // 破绽数量进度（与 game4 一致：已找到 X / N 处破绽 + 圆点）
-  // game3 每张图点中任一热区即整体命中，故命中数=总数
-  const flawCount = hotspotDefs.length;
+  // 每张图按 HOTSPOT_FLAWS 记破绽数：专利图虽有两个红框，但同属一处破绽（N=1）。
+  // 点中任一热区即整体命中，故命中数=总数。
+  const flawCount = ASSETS.HOTSPOT_FLAWS[hs.key] ?? hotspotDefs.length;
   const foundCount = hit ? flawCount : 0;
   const progressFooter = inHotspot
     ? `<div class="g3-photo-footer">
         <div class="g3-photo-progress">已找到 <strong>${foundCount} / ${flawCount}</strong> 处破绽</div>
         <div class="g3-photo-dots">
-          ${hotspotDefs
+          ${Array.from({ length: flawCount })
             .map(() => `<span class="g3-photo-dot ${hit ? "done" : ""}"></span>`)
             .join("")}
         </div>
@@ -474,7 +479,7 @@ function updateQuiz() {
   }
 
   // 内容没变化就不重建 DOM，避免每次 notify 都重放面板的滑入动画
-  const key = `${q.id}|${q.wrong}|${q.feedback}`;
+  const key = `${q.id}`;
   if (key === renderedQuizKey) return;
   renderedQuizKey = key;
 
@@ -487,8 +492,7 @@ function updateQuiz() {
           <button class="quiz-option" data-action="quiz-option" data-value="${o.value}">${o.label}</button>`,
           )
           .join("")}
-      </div>
-      ${q.feedback ? `<div class="quiz-feedback">${q.feedback}</div>` : ""}`;
+      </div>`;
 
   // 面板已存在时只替换内部内容：保留 .quiz-panel 元素本身，动画不会重播
   const panel = el.querySelector(".quiz-panel");
@@ -580,7 +584,14 @@ function updatePage() {
 function updateToast() {
   const toast = document.getElementById("systemToast");
   const text = document.getElementById("toast-text");
-  if (toast) toast.classList.toggle("show", store.state.showToast);
+  if (toast) {
+    toast.classList.toggle("show", store.state.showToast);
+    // 答题面板打开时气泡移到顶部，避免遮挡选项
+    toast.classList.toggle(
+      "toast-top",
+      store.state.quiz.show || store.state.multiQuiz.show,
+    );
+  }
   if (text) text.textContent = store.state.toastText;
 }
 
@@ -715,29 +726,36 @@ function handleQuizNext(id = store.state.quiz.id) {
 function handleQuizOption(value) {
   const id = store.state.quiz.id;
   const fail = store.state.quiz.fail; // hideQuiz 会清空，先捕获
+  const wrongHint = store.state.quiz.wrongHint; // 同上，先捕获
   const correct = store.answerQuiz(value);
   if (correct) {
     handleQuizNext(id); // 答对即进入剧情，不再显示正确弹窗
     return;
   }
 
-  // L1 主体题 / 专利类型题 / 外观题答错：answerQuiz 已在面板内写入反馈，玩家直接重选
   // 两个“官方平台”题答错：直接弹失败窗，可“重新选择”回到本题
   if ((id === "L3_platform" || id === "L3_device") && fail && fail[value]) {
     const f = fail[value];
     store.hideQuiz();
     store.openFail(f.title, f.text, { quizId: id });
+    return;
+  }
+
+  // 其余题答错：用底部气泡提示，几秒后自动消失，不在选项下方内联显示
+  if (wrongHint) {
+    store.triggerHint(wrongHint, 2800);
   }
 }
 
-// 多选题：选齐所有正确项后自动收起面板并继续剧情，不再显示“继续”按钮
+// 多选题：选齐所有正确项后立即收起面板并继续剧情，不再显示“继续”按钮
 function handleMultiOption(value) {
   const done = store.answerMulti(value);
   if (!done) return;
-  store.setGameTimeout(() => {
-    store.hideMultiQuiz();
-    finishLevel2();
-  }, 400);
+  // 作答完成即推进剧情：锁死群聊里的专家图，剧情触发后不能再点开放大
+  lockZhuanjiaMessageImage();
+  level2Stage = "done";
+  store.hideMultiQuiz();
+  finishLevel2();
 }
 
 // 失败弹窗点“重新选择”：回到出错处重新作答
@@ -774,6 +792,8 @@ function onLevel1Passed() {
 // 流程：群聊开场 → 点 duibi 图框选血压文字 → 剧情 → 点 zhuanjia 图 → 多选题 → 剧情 → 收尾
 // level2Stage: "duibi" 等玩家点对比图 / "zhuanjia" 等玩家点专家图 / "done"
 let level2Stage = "duibi";
+// 专利图热区是否已触发剧情（触发后锁定该图，不能再点击放大或重复进入热区）
+let patentTriggered = false;
 
 function startLevel2() {
   store.state.level = 2;
@@ -799,13 +819,8 @@ function handleLevel2Image(key) {
     store.showMultiQuiz(GAME_STORY.level2Multi);
     return;
   }
-  // 专家图在作答前后都可再次放大查看（不推进流程）。
-  // 血压图不在此列：一旦触发过剧情就彻底锁定，不能再点击放大。
-  if (key === "zhuanjia") {
-    store.playSound("click");
-    store.openOverlay("photo", ASSETS.IMAGES.zhuanjia, "专家介绍图");
-  }
-  // key === "duibi" 且已触发剧情：什么都不做，图片不可再打开。
+  // 其余情况（血压图已触发、专家图作答完成 stage=done）：彻底锁定，什么都不做。
+  // 专家图在作答阶段的放大查看由多选题面板内的 “multi-zoom” 提供。
 }
 
 // 血压图点中红框后立刻把群聊里那张图片锁死：去掉 data-action/data-hotspot
@@ -813,6 +828,30 @@ function handleLevel2Image(key) {
 function lockDuibiMessageImage() {
   const img = document.querySelector(
     '#chat-container img[data-hotspot="duibi"]',
+  );
+  if (!img) return;
+  img.removeAttribute("data-action");
+  img.removeAttribute("data-hotspot");
+  img.classList.remove("clickable");
+}
+
+// 专家介绍图作答完成、剧情触发后同样锁死：去掉 data-action/hotspot/clickable，
+// 之后既不能通过 handleLevel2Image 再次进入多选题，也不能 openOverlay 放大。
+function lockZhuanjiaMessageImage() {
+  const img = document.querySelector(
+    '#chat-container img[data-hotspot="zhuanjia"]',
+  );
+  if (!img) return;
+  img.removeAttribute("data-action");
+  img.removeAttribute("data-hotspot");
+  img.classList.remove("clickable");
+}
+
+// 专利图点中红框触发剧情后同样锁死：去掉 data-action/data-hotspot/clickable，
+// 之后既不能通过 open-patent 重新进入热区，也不能再放大。
+function lockPatentMessageImage() {
+  const img = document.querySelector(
+    '#chat-container img[data-hotspot="zhuanli"]',
   );
   if (!img) return;
   img.removeAttribute("data-action");
@@ -837,7 +876,9 @@ function onHotspotHit() {
         store.triggerHint(GAME_STORY.level2Hints.zhuanjia, 3600);
       });
     } else if (key === "zhuanli") {
-      // 专利截图点中：弹出“专利类型”题
+      // 专利截图点中：先锁定群聊里的专利图（之后不能再点击放大/重复触发），再弹“专利类型”题
+      patentTriggered = true;
+      lockPatentMessageImage();
       store.showQuiz("L3_type");
     }
   }, 700);
@@ -857,6 +898,7 @@ function finishLevel2() {
 // ----- 环节三：虚假的“国家专利” -----
 function startLevel3() {
   store.state.level = 3;
+  patentTriggered = false;
   store.playScript(GAME_STORY.level3Opening, () => {
     store.showQuiz("L3_platform");
   });
@@ -865,6 +907,7 @@ function startLevel3() {
 // 点击群里专利截图：进入热区模式，让玩家点出“外观设计简要说明”
 function handlePatentImage() {
   if (store.state.level !== 3) return;
+  if (patentTriggered) return; // 已触发剧情：图片锁定，不再进入热区
   store.playSound("click");
   store.activateHotspot("zhuanli");
   store.openOverlay("photo", ASSETS.IMAGES.patent, "专利检索截图");
@@ -906,6 +949,17 @@ app.addEventListener("click", (e) => {
   const target = e.target.closest("[data-action]");
   if (!target) return;
   const action = target.dataset.action;
+
+  // 剧情仍在播放时禁止打开图片/推文（含热区图、专利图、专家图放大），
+  // 必须等这一阶段剧情走完（scriptPlaying=false）才允许点击。
+  const MEDIA_ACTIONS = [
+    "open-article",
+    "open-photo",
+    "open-hotspot",
+    "open-patent",
+    "multi-zoom",
+  ];
+  if (store.state.scriptPlaying && MEDIA_ACTIONS.includes(action)) return;
 
   switch (action) {
     case "back":
@@ -995,6 +1049,11 @@ app.addEventListener("click", (e) => {
 function hintLogic() {
   store.playSound("click");
   const s = store.state;
+  // 剧情正在自动播放时不剧透后续操作，先引导玩家看完聊天
+  if (s.scriptPlaying) {
+    store.triggerHint("💡 提示：先看看大家在聊什么~", 2500);
+    return;
+  }
   if (s.level === 0) {
     store.triggerHint("💡 提示：看看群里聊什么，先做出你的选择~", 2800);
   } else if (s.level === 1) {

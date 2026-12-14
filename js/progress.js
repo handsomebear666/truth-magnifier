@@ -6,6 +6,8 @@ const STORAGE_KEY = "truth-magnifier-standalone-progress";
 // 经典脚本：资源路径相对于站点根目录（所有 HTML 页面均位于根目录）
 const game1TitleImg = "assets/common/game1_title.png";
 const game2TitleImg = "assets/common/game2_title.png";
+const game3TitleImg = "assets/common/game3_title.png";
+const game4TitleImg = "assets/common/game4_title.png";
 
 function defaultGames() {
   return [
@@ -17,7 +19,7 @@ function defaultGames() {
       level: 2,
       titleImg: game1TitleImg,
       iconImg: "",
-      desc: "今天是周末，你正准备睡个懒觉，突然手机狂震，家族群里消息像连珠炮一样弹出来——你必须在他们受骗前，逐一击破这些骗局。",
+      desc: "今天是周末，你正准备睡个懒觉，突然手机狂震，家族群里消息像连珠炮一样弹出来......",
       status: "active",
       tags: ["AI图片识别", "钓鱼网站辨认", "共享屏幕诈骗"],
       cards: [
@@ -87,7 +89,7 @@ function defaultGames() {
       level: 4,
       titleImg: game2TitleImg,
       iconImg: "",
-      desc: "本是家长里短的小区业主群，藏着冒充张阿姨的骗子，虚假推文藏着钓鱼陷阱,快来帮妈妈识破骗局！",
+      desc: "本是家长里短的小区业主群，藏着冒充张阿姨的骗子，虚假推文藏着钓鱼陷阱，快来帮妈妈识破骗局！",
       status: "active",
       tags: ["隐私防护", "钓鱼公众号"],
       cards: [
@@ -155,9 +157,9 @@ function defaultGames() {
       icon: "",
       time: "4 分钟",
       level: 3,
-      titleImg: "",
+      titleImg: game3TitleImg,
       iconImg: "",
-      desc: "幸福银发大学群里，刘姨转发了“量子暗物质太赫兹理疗仪”的爆款文章，大家被“照一照，高血压糖尿病全跑掉”的神器吸引，纷纷准备团购。快帮叔叔阿姨们拆穿这场养生骗局！",
+      desc: "幸福银发大学群里，刘姨转发了“量子暗物质太赫兹理疗仪”的爆款文章，大家被“照一照，高血压糖尿病全跑掉”的神奇理疗仪所吸引，兴致勃勃准备团购......",
       status: "active",
       tags: ["公众号识别", "养生骗局", "专利、器械号"],
       cards: [
@@ -274,7 +276,7 @@ function defaultGames() {
       icon: "",
       time: "4 分钟",
       level: 3,
-      titleImg: "",
+      titleImg: game4TitleImg,
       iconImg: "",
       desc: "梧桐里社区要办一场邻里节。糖水摊、烧烤摊、水果摊、广场舞表演队都摩拳擦掌，准备大显身手。你本来只是被拉进群帮忙统计桌椅，结果群消息越来越离谱......",
       status: "active",
