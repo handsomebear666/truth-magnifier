@@ -369,6 +369,11 @@ function createStore() {
   // duration <= 0 表示常驻气泡，不会自动消失，需调用 clearHint 手动关闭
   let toastTimer = null;
   const triggerHint = (text, duration = 2200) => {
+    // 没有文案就不弹气泡（例如删掉了某条提示内容却仍调用），避免出现空的绿色气泡
+    if (text === undefined || text === null || String(text).trim() === "") {
+      clearHint();
+      return;
+    }
     state.toastText = text;
     state.showToast = true;
     if (toastTimer) {

@@ -55,12 +55,13 @@ const ASSETS = {
       { flaw: "scare", left: 2.5, top: 25.88, width: 95.44, height: 57.76 },    // 西瓜牛奶中毒 / 隔夜菜致癌 / 凉拌菜 / 鸡蛋豆浆
       { flaw: "source", left: 28.25, top: 93.43, width: 44.0, height: 5.66 },   // “来源：健康养生精选”
     ],
-    // 原图 2481x1704：四个红框（标题 / 收费主体 / 解释权+私下转账 / 公章日期）
+    // 原图 2481x1704：四个红框（标题+文号 / 收费主体 / 解释权+私下转账 / 公章日期）
+    // 按用户重新标注的 tongzhi_副本.png 重新像素级测量；新框之间不再相互重叠。
     tongzhi: [
-      { flaw: "title", left: 32.81, top: 6.34, width: 34.34, height: 12.79 },   // 标题“紧急通知”
-      { flaw: "subject", left: 12.86, top: 56.28, width: 57.03, height: 6.16 }, // “本次收费由…临时工作群管理办公室统一负责”
-      { flaw: "scope", left: 13.46, top: 63.03, width: 71.26, height: 6.39 },   // “最终解释权…私下联系群主办理”
-      { flaw: "document", left: 66.75, top: 70.72, width: 18.34, height: 25.76 },// 公章 + “2026年9月10日”
+      { flaw: "title", left: 32.85, top: 6.46, width: 34.38, height: 20.25 },   // 标题“紧急通知”+ 文号“梧邻发（2026）第08号”
+      { flaw: "subject", left: 12.62, top: 56.63, width: 58.28, height: 5.75 }, // “本次收费由…临时工作群管理办公室统一负责”
+      { flaw: "scope", left: 12.62, top: 62.38, width: 72.55, height: 5.75 },   // “最终解释权…私下联系群主办理”
+      { flaw: "document", left: 67.11, top: 71.24, width: 17.33, height: 25.23 },// 公章 + “2026年9月10日”
     ],
     // 原图 780x630：四处荧光笔标注；③④ 属同一处破绽 inside
     jietu: [

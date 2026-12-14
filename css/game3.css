@@ -315,7 +315,8 @@
 /* 任务栏出现时的全屏遮罩：让聊天背景模糊，便于聚焦选项 */
 .task-bar-dim {
   position: absolute;
-  inset: 0;
+  /* 让出底部 60px 输入栏，复刻 game1：弹选项时输入栏/提示按钮仍露出 */
+  inset: 0 0 60px 0;
   z-index: 29;
   background: rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(3px);
@@ -325,7 +326,8 @@
 .task-bar {
   position: absolute;
   left: 0;
-  bottom: 0;
+  /* 浮在输入栏上方（输入栏高 60px），露出输入栏，与 game1 一致 */
+  bottom: 60px;
   width: 100%;
   padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
   background: #f7f7f7;
@@ -389,7 +391,8 @@
 /* ---------- 答题抽屉 ---------- */
 .quiz-overlay {
   position: absolute;
-  inset: 0;
+  /* 让出底部 60px 输入栏，复刻 game1：答题时输入栏/提示按钮仍露出 */
+  inset: 0 0 60px 0;
   z-index: 40;
   display: flex;
   flex-direction: column;
@@ -943,8 +946,17 @@
 .photo-topbar .page-topbar-title {
   color: #eee;
 }
+/* 返回聊天按钮：与 game1 .inspector-close 一致的半透明白字胶囊样式 */
 .photo-topbar .page-topbar-back {
-  color: #4fc3f7;
+  min-width: 0;
+  color: #fff;
+  font-size: 15px;
+  padding: 8px 16px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 20px;
+  cursor: pointer;
+  z-index: 2;
+  backdrop-filter: blur(4px);
 }
 /* 破绽数量进度（与 game4 的 g4-inspect-footer 一致） */
 .g3-photo-footer {
@@ -992,6 +1004,8 @@
   position: relative;
   width: fit-content;
   max-width: 100%;
+  /* 允许双指捏合缩放图片，禁止浏览器接管手势 */
+  touch-action: none;
 }
 .photo-box img {
   display: block;

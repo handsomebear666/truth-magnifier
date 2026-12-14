@@ -219,6 +219,7 @@ function createStore() {
     overlay: "none", // none | inspect | certificate | fail
     inspectLevel: 0, // 当前正在核查的关卡号
     foundFlaws: [], // 当前截图已找到的破绽 id
+    inspectFeedback: "", // 顶部横幅反馈：点击破绽后替换警示语显示该破绽说明
     choice: defaultChoice(),
     failTitle: "",
     failText: "",
@@ -226,6 +227,7 @@ function createStore() {
     badges: [],
     toastText: "",
     showToast: false,
+    triggeredImages: [], // 已触发剧情的图片 imageKey：触发后聊天缩略图锁定，不能再点开
   };
 
   let timers = [];
@@ -287,6 +289,7 @@ function createStore() {
     state.overlay = "none";
     state.inspectLevel = 0;
     state.foundFlaws = [];
+    state.inspectFeedback = "";
     state.choice = defaultChoice();
     state.failTitle = "";
     state.failText = "";
@@ -294,6 +297,7 @@ function createStore() {
     state.badges = [];
     state.toastText = "";
     state.showToast = false;
+    state.triggeredImages = [];
     notify();
   };
 
@@ -301,7 +305,7 @@ function createStore() {
   let toastTimer = null;
   const triggerHint = (text, duration = 2200) => {
     // 没有文案就不弹气泡（例如删掉了某条提示内容却仍调用），避免出现空的绿色气泡
-    if (text === undefined || text === null || text === "") {
+    if (text === undefined || text === null || String(text).trim() === "") {
       clearHint();
       return;
     }
@@ -394,6 +398,7 @@ function createStore() {
     if (name === "inspect") {
       state.inspectLevel = level || state.level;
       state.foundFlaws = [];
+      state.inspectFeedback = "";
     }
     notify();
   };

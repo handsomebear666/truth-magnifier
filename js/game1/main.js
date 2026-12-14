@@ -12,7 +12,7 @@ let drawerConfig = { title: "", options: [] };
 const HOTSPOTS = {
   mountain: {
     style: "top: 1%; left: 10%; width: 40%; height: 25%",
-    hint: "✅ 发现破绽：这个季节桂林根本没有雪山！",
+    hint: "✅ 发现破绽：桂林根本没有这么大的雪山！",
   },
   billboard: {
     style: "top: 35%; left: 1%; width: 40%; height: 40%",
@@ -34,7 +34,7 @@ const FLAW_HINT_TIPS = {
   taobao: [
     ["url", "网址怎么怪怪的？"],
     ["countdown", "这个倒计时怎么一直没有动过？"],
-    ["password", "怎么还要直接输入银行卡密码？"],
+    ["password", "怎么还要银行卡账号和密码？"],
   ],
   facetime: [
     ["channel", "官方客服为什么要用外部会议软件？"],
@@ -103,9 +103,14 @@ function renderApp() {
 
     <div id="inspector-overlay" class="inspector-overlay" style="display:none">
       <div class="inspector-close" data-action="inspector-close">返回聊天</div>
+      <div id="inspector-banner" class="inspector-banner"></div>
       <div class="inspector-img-box">
         <img id="inspector-img" src="" alt="" />
         <div id="hotspot-wrap"></div>
+      </div>
+      <div id="inspector-footer" class="inspector-footer">
+        <div id="inspector-progress" class="inspector-progress"></div>
+        <div id="inspector-dots" class="inspector-dots"></div>
       </div>
     </div>
 
@@ -127,12 +132,21 @@ function renderApp() {
           <div style="font-weight: bold; margin-bottom: 10px; color: #333">
             邮寄信息 (仅需支付 19.9 元邮费)
           </div>
+          <input type="text" class="form-input" placeholder="邮寄地址" disabled />
           <input type="text" class="form-input" placeholder="收件人姓名" disabled />
+          <div class="danger-input-wrapper" data-action="reveal-taobao" data-key="password">
+            <input
+              type="text"
+              class="form-input danger-input"
+              placeholder="请输入银行卡号"
+              disabled
+            />
+          </div>
           <div class="danger-input-wrapper" data-action="reveal-taobao" data-key="password">
             <input
               type="password"
               class="form-input danger-input"
-              placeholder="请输入银行卡取款密码以验证身份"
+              placeholder="请输入银行卡密码"
               disabled
             />
           </div>
@@ -187,9 +201,11 @@ function messageHtml(msg) {
   }
 
   const avatar = msg.avatar || meImg;
+  const imgLocked =
+    msg.type === "image" && store.state.triggeredImages.includes(msg.image);
   const content =
     msg.type === "image"
-      ? `<img src="${msg.image}" class="msg-image" data-image-src="${msg.image}" alt="" />`
+      ? `<img src="${msg.image}" class="msg-image ${imgLocked ? "locked" : ""}" ${imgLocked ? "" : `data-image-src="${msg.image}"`} alt="" />`
       : `<span>${msg.text}</span>`;
 
   if (!msg.isMe) {
@@ -216,7 +232,8 @@ function renderMessages() {
   const chat = document.getElementById("chat-container");
   if (!chat) return;
   const visible = store.state.messages.filter((m) => !m.hidden);
-  const sig = visible.map((m) => `${m.id}:${m.hidden}:${m.extraClass || ""}`).join("|");
+  // triggeredImages 数量进入签名：图片剧情触发锁定后能重渲染，去掉缩略图的可点击属性
+  const sig = `${store.state.triggeredImages.length}|` + visible.map((m) => `${m.id}:${m.hidden}:${m.extraClass || ""}`).join("|");
   if (sig === lastMsgSig) return;
   lastMsgSig = sig;
   chat.innerHTML = visible.map(messageHtml).join("");
@@ -348,6 +365,8 @@ function updateResult() {
   }
 }
 
+let renderedHotspotKey = null; // 水怪图红框渲染缓存：避免点提示(notify)时重建 DOM 导致红框动画重播闪烁
+
 function updateInspector() {
   const el = document.getElementById("inspector-overlay");
   if (!el) return;
@@ -359,21 +378,51 @@ function updateInspector() {
 
   const showHotspots = currentInspectImage === monsterImg;
   const wrap = document.getElementById("hotspot-wrap");
+  const banner = document.getElementById("inspector-banner");
+  const footer = document.getElementById("inspector-footer");
+  const progress = document.getElementById("inspector-progress");
+  const dots = document.getElementById("inspector-dots");
+
+  // 顶部横幅 + 破绽数只在水怪图显示；点击破绽的反馈替换横幅文字（不走绿色气泡）
+  if (banner) {
+    banner.textContent = store.state.inspectorBanner || "";
+    banner.classList.toggle("show", !!store.state.inspectorBanner);
+    banner.classList.toggle("is-feedback", !!store.state.inspectorFeedbackActive);
+  }
+  if (footer) footer.style.display = showHotspots ? "" : "none";
+
   if (showHotspots) {
     const f = store.state.flaws.inspector;
-    wrap.innerHTML = Object.entries(HOTSPOTS)
-      .map(
-        ([key, hotspot]) => `
+    const foundCount = ["mountain", "billboard", "ai"].filter((k) => f[k]).length;
+    if (progress) {
+      progress.innerHTML = `已找到 <strong>${foundCount} / 3</strong> 处破绽`;
+    }
+    if (dots) {
+      dots.innerHTML = ["mountain", "billboard", "ai"]
+        .map((k) => `<span class="inspector-dot ${f[k] ? "done" : ""}"></span>`)
+        .join("");
+    }
+    // 仅在图片或破绽状态真正变化时重建红框 DOM；点提示只改横幅，不动红框，避免动画重播闪烁
+    const hotspotKey = `${currentInspectImage}|${["mountain", "billboard", "ai"]
+      .map((k) => (f[k] ? 1 : 0))
+      .join("")}`;
+    if (hotspotKey !== renderedHotspotKey) {
+      renderedHotspotKey = hotspotKey;
+      wrap.innerHTML = Object.entries(HOTSPOTS)
+        .map(
+          ([key, hotspot]) => `
         <div
           class="flaw-hotspot ${f[key] ? "revealed" : ""}"
           data-action="reveal-inspector"
           data-key="${key}"
           style="${hotspot.style}"
         ></div>`,
-      )
-      .join("");
+        )
+        .join("");
+    }
   } else {
     wrap.innerHTML = "";
+    renderedHotspotKey = null;
   }
 }
 
@@ -462,13 +511,20 @@ function startGame() {
 
 function handleImageClick(src) {
   currentInspectImage = src;
+  // 每次打开图片核查页，重置上一张图的捏合缩放状态
+  if (window.PinchZoom) window.PinchZoom.reset();
   store.state.activeOverlay = "inspector";
 
   const f = store.state.flaws.inspector;
-  if (f.isOpen && !(f.mountain && f.billboard && f.ai)) {
-    store.setGameTimeout(() => {
-      store.triggerHint("⚠️ 这张图片怎么怪怪的？请找出3个不合理的地方！", 2000);
-    }, 300);
+  // 水怪图：警示语写在顶部横幅，不再弹绿色气泡
+  store.state.inspectorFeedbackActive = false;
+  if (currentInspectImage === monsterImg) {
+    store.state.inspectorBanner =
+      f.isOpen && !(f.mountain && f.billboard && f.ai)
+        ? "⚠️ 这张图片怎么怪怪的？请找出3个不合理的地方！"
+        : "";
+  } else {
+    store.state.inspectorBanner = "";
   }
   store.notify();
 }
@@ -482,7 +538,7 @@ function handleLinkClick(type) {
     const f = store.state.flaws.taobao;
     if (f.isOpen && !(f.url && f.countdown && f.password)) {
       store.setGameTimeout(() => {
-        store.triggerHint("⚠️ 检测到高风险链接！请在网页中找出 3 处诈骗破绽。", 2000);
+        store.triggerHint("⚠️ 请在网页中找处3处诈骗破绽。", 2000);
       }, 300);
     }
   } else if (type === "facetime") {
@@ -490,7 +546,7 @@ function handleLinkClick(type) {
     const f = store.state.flaws.facetime;
     if (f.isOpen && !(f.channel && f.transfer && f.screenshare)) {
       store.setGameTimeout(() => {
-        store.triggerHint("⚠️ 完美伪装的高级定制诈骗：请找出3个逻辑破绽！", 2000);
+        store.triggerHint("⚠️ 请在界面中找出3处诈骗破绽！", 2000);
       }, 300);
     }
   }
@@ -501,7 +557,9 @@ function handleLevelCompleted(level) {
   const levelData = LEVEL_QUESTIONS[level];
   if (!levelData) return;
 
-  store.triggerHint(levelData.hint, 1500);
+  if (levelData.hint) {
+    store.triggerHint(levelData.hint, 1500);
+  }
   store.setGameTimeout(() => {
     drawerConfig = { title: levelData.drawerTitle, options: levelData.options };
     store.state.showDrawer = true;
@@ -556,17 +614,25 @@ function revealInspector(key) {
   if (!f.isOpen) return;
   store.playSound("click");
 
-  // 已找到的破绽：再次点击时只重新显示提示，方便回头再看一遍
+  // 已找到的破绽：再次点击时只在横幅重新显示提示，方便回头再看一遍
   if (f[key]) {
-    store.triggerHint(HOTSPOTS[key].hint, 2000);
+    store.state.inspectorFeedbackActive = true;
+    store.state.inspectorBanner = HOTSPOTS[key].hint;
+    store.notify();
     return;
   }
 
   f[key] = true;
-  store.triggerHint(HOTSPOTS[key].hint, 1500);
+  // 点击破绽的反馈替换顶部横幅文字，不再弹绿色气泡
+  store.state.inspectorFeedbackActive = true;
+  store.state.inspectorBanner = HOTSPOTS[key].hint;
 
   const foundCount = ["mountain", "billboard", "ai"].filter((k) => f[k]).length;
   if (foundCount === 3) {
+    // 找齐破绽即触发剧情：锁定聊天里的水怪图，剧情播放期间及之后都不能再点开
+    if (!store.state.triggeredImages.includes(monsterImg)) {
+      store.state.triggeredImages.push(monsterImg);
+    }
     store.setGameTimeout(() => {
       store.state.activeOverlay = "none";
       handleLevelCompleted(1);
@@ -584,7 +650,7 @@ function revealTaobao(key) {
   const hints = {
     url: "✅ 找到破绽：正规官方网站绝不会包含 free、xyz 等奇怪后缀！",
     countdown: "✅ 找到破绽：利用虚假倒计时制造焦虑，逼迫受害者失去理智。",
-    password: "✅ 找到破绽：正规平台绝不会在网页直接索要银行卡密码！",
+    password: "✅ 找到破绽：正规平台绝不会在网页直接索要银行卡账号和密码！",
   };
   store.triggerHint(hints[key], 1500);
 

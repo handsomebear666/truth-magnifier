@@ -41,6 +41,18 @@ const showOptions = () =>
   currentPageIdx === textPages.length - 1 &&
   !!currentLine()?.options;
 
+// 剧情是否仍在进行中：打字中、分页未翻完、有选项待选、或当前行还有下一句要推进。
+// 只有走到“剧情暂停点”（打字结束 + 无选项 + 当前行无 nextId，即提示去点右上角图标的节点），
+// 才允许点右上角图标进入微信，避免玩家提前跳过剧透。
+const isStoryInProgress = () => {
+  if (store.state.isGameOver) return false;
+  if (isTyping) return true;
+  if (currentPageIdx < textPages.length - 1) return true;
+  if (showOptions()) return true;
+  const line = currentLine();
+  return !!line && line.nextId !== undefined;
+};
+
 // ==================================================================
 // 1. 渲染骨架
 // ==================================================================
@@ -191,6 +203,9 @@ function syncDialogue() {
     nextIndicator.style.display = show ? "block" : "none";
     nextIndicator.style.color = isThought() ? "#718096" : "#ff9f43";
   }
+  // 实时同步右上角图标按钮的可点状态（打字结束/分页切换时也要更新）
+  const phoneBtn = document.getElementById("phone-btn");
+  if (phoneBtn) phoneBtn.classList.toggle("story-locked", isStoryInProgress());
   syncOptions();
 }
 
@@ -337,6 +352,8 @@ function syncUI() {
   const phoneBtn = document.getElementById("phone-btn");
   if (phoneBtn) {
     phoneBtn.innerHTML = phoneIconHtml([2, 3, 4].includes(s.gameLevel));
+    // 剧情进行中时图标置灰、不可点，走到暂停点（提示去点图标）时恢复正常
+    phoneBtn.classList.toggle("story-locked", isStoryInProgress());
   }
 
   // 钓鱼表单重置（对应 PhishingForm 的 watch）
@@ -456,9 +473,13 @@ function handleResultAction(action) {
 }
 
 function dispatchAction(action, target) {
-  // 剧情还在推进（对话打字中）时禁止点开图片/推文等手机内容，
+  // 剧情还在推进时禁止点右上角图标进入微信（防止提前跳进微信剧透/跳过剧情）。
+  // 只有走到“剧情暂停点”（提示去点右上角图标的节点）才放开。
+  if (action === "toggle-phone" && isStoryInProgress()) return;
+
+  // 对话打字中时禁止点开图片/推文/头像等手机内容，
   // 必须等这一句剧情走完（isTyping=false）才允许点击。
-  const MEDIA_ACTIONS = ["toggle-phone", "nav", "l1", "l3", "handle-avatar"];
+  const MEDIA_ACTIONS = ["nav", "l1", "l3", "handle-avatar"];
   if (isTyping && MEDIA_ACTIONS.includes(action)) return;
 
   switch (action) {

@@ -411,6 +411,12 @@ function createStore() {
   };
 
   const showToast = (text, isDanger = false) => {
+    // 没有文案就不弹气泡（例如删掉了某条提示内容却仍调用），避免出现空的绿色气泡
+    if (text === undefined || text === null || String(text).trim() === "") {
+      state.toastMsg = "";
+      notify();
+      return;
+    }
     state.toastMsg = text;
     state.toastBgColor = isDanger ? "#ff4d4f" : "#07c160";
     setGameTimeout(() => {

@@ -82,7 +82,9 @@ function messageHtml(msg) {
   // 图片所在关卡的剧情已推进过去后彻底锁定（与 game3 的 duibi 图一致）：
   // 不再渲染 clickable / data-action / data-image-key，无法再点击放大或重复触发剧情。
   const imgLevel = msg.imageKey ? IMAGE_LEVELS[msg.imageKey] : 0;
-  const imageLocked = !!imgLevel && store.state.level > imgLevel;
+  const imageLocked =
+    (!!imgLevel && store.state.level > imgLevel) ||
+    store.state.triggeredImages.includes(msg.imageKey);
   const imageAction = imageLocked ? "" : action;
   const imageKeyAttr = imageLocked ? "" : `data-image-key="${msg.imageKey || ""}"`;
   const clickable = imageLocked ? "" : "clickable";
@@ -130,8 +132,13 @@ function lockRenderedImages() {
   const chat = document.getElementById("chat-container");
   if (!chat) return;
   chat.querySelectorAll("[data-image-key]").forEach((el) => {
-    const imgLevel = IMAGE_LEVELS[el.dataset.imageKey];
-    if (imgLevel && store.state.level > imgLevel) {
+    const key = el.dataset.imageKey;
+    const imgLevel = IMAGE_LEVELS[key];
+    // 关卡已推进，或该图已触发剧情：都锁定，不能再点开
+    if (
+      (imgLevel && store.state.level > imgLevel) ||
+      store.state.triggeredImages.includes(key)
+    ) {
       el.removeAttribute("data-action");
       el.removeAttribute("data-image-key");
       el.classList.remove("clickable");
@@ -182,8 +189,9 @@ function inspectPageHtml() {
       .map((z, i) => {
         const isFound = found.includes(z.flaw);
         return `<div class="g4-hotspot ${isFound ? "found" : ""}"
+          data-flaw="${z.flaw}"
           style="left:${z.left}%;top:${z.top}%;width:${z.width}%;height:${z.height}%"
-          ${isFound ? "" : `data-action="find-flaw" data-flaw="${z.flaw}"`}></div>`;
+          ${isFound ? "" : `data-action="find-flaw"`}></div>`;
       })
       .join("");
     shot = `<div class="g4-shot-image"><img src="${image}" alt="${def.caption}" />${zones}</div>`;
@@ -194,7 +202,8 @@ function inspectPageHtml() {
       .map((b) => {
         const isFound = found.includes(b.id);
         return `<div class="g4-mock-block ${isFound ? "found" : ""}"
-          ${isFound ? "" : `data-action="find-flaw" data-flaw="${b.id}"`}>${b.text}${isFound ? " ✅" : ""}</div>`;
+          data-flaw="${b.id}"
+          ${isFound ? "" : `data-action="find-flaw"`}>${b.text}${isFound ? " ✅" : ""}</div>`;
       })
       .join("");
     shot = `
@@ -228,7 +237,7 @@ function inspectPageHtml() {
         <div class="page-topbar-title"></div>
         <div class="page-topbar-right"></div>
       </div>
-      <div class="g4-inspect-warning">${def.warning}</div>
+      <div class="g4-inspect-warning ${store.state.inspectFeedback ? "is-feedback" : ""}">${store.state.inspectFeedback || def.warning}</div>
       <div class="g4-inspect-body">
         <div class="g4-shot-wrap">${shot}</div>
         ${reference}
@@ -303,11 +312,56 @@ function updatePage() {
     return;
   }
   const s = store.state;
-  const key = [s.overlay, s.inspectLevel, s.foundFlaws.join(","), s.failTitle, s.failText].join("|");
-  if (key === renderedPageKey) return;
+  // key 只含决定页面骨架的字段。破绽命中状态(foundFlaws/inspectFeedback)不进 key，
+  // 改由 updateInspectState() 增量更新，避免点红框时整页 innerHTML 重建导致图片闪烁。
+  const key = [s.overlay, s.inspectLevel, s.failTitle, s.failText].join("|");
+  if (key === renderedPageKey) {
+    // 骨架未变时，只增量刷新破绽相关 UI（红框 / 横幅 / 进度），不碰 <img>
+    updateInspectState();
+    return;
+  }
   renderedPageKey = key;
   el.innerHTML =
     s.overlay === "inspect" ? inspectPageHtml() : s.overlay === "certificate" ? certificateHtml() : failPageHtml();
+  // 重建后立即按当前状态补齐增量部分
+  updateInspectState();
+}
+
+// 增量更新核查页的破绽相关 UI，不重建图片 DOM（防止点红框时图片闪一下）
+function updateInspectState() {
+  if (store.state.overlay !== "inspect") return;
+  const el = document.getElementById("page-overlay");
+  if (!el) return;
+  const def = GAME_STORY.levels[store.state.inspectLevel];
+  if (!def) return;
+  const found = store.state.foundFlaws;
+
+  // 1) 红框 / mock 破绽块：只切 class 与可点性
+  el.querySelectorAll(".g4-hotspot[data-flaw], .g4-mock-block[data-flaw]").forEach((node) => {
+    const isFound = found.includes(node.dataset.flaw);
+    node.classList.toggle("found", isFound);
+    if (isFound) node.removeAttribute("data-action");
+    else node.setAttribute("data-action", "find-flaw");
+    // mock 块命中后带 " ✅"
+    if (node.classList.contains("g4-mock-block")) {
+      const b = (def.mock?.blocks || []).find((x) => x.id === node.dataset.flaw);
+      if (b) node.textContent = b.text + (isFound ? " ✅" : "");
+    }
+  });
+
+  // 2) 顶部横幅：反馈文字替换警示语
+  const warn = el.querySelector(".g4-inspect-warning");
+  if (warn) {
+    warn.textContent = store.state.inspectFeedback || def.warning;
+    warn.classList.toggle("is-feedback", !!store.state.inspectFeedback);
+  }
+
+  // 3) 底部进度：数字 + 圆点
+  const strong = el.querySelector(".g4-progress strong");
+  if (strong) strong.textContent = `${found.length} / ${def.flaws.length}`;
+  el.querySelectorAll(".g4-progress-dots .g4-dot").forEach((dot, i) => {
+    dot.classList.toggle("done", found.includes(def.flaws[i].id));
+  });
 }
 
 function updateChoice() {
@@ -384,7 +438,14 @@ function findFlaw(id) {
   if (!flaw || store.state.foundFlaws.includes(id)) return;
   store.playSound("click");
   store.markFlaw(id);
-  store.triggerHint(flaw.tip, 3200);
+  // 点击破绽的反馈改为在顶部横幅替换显示（不再弹绿色气泡）
+  store.state.inspectFeedback = flaw.tip;
+  // 找齐破绽即触发剧情：先记录该图，渲染时（下方 notify）据此锁定聊天里的截图，
+  // 剧情播放期间及之后都不能再点开
+  if (store.allFlawsFound() && def.imageKey && !store.state.triggeredImages.includes(def.imageKey)) {
+    store.state.triggeredImages.push(def.imageKey);
+  }
+  store.notify();
 
   if (store.allFlawsFound()) {
     const level = store.state.inspectLevel;

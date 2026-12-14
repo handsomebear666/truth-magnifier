@@ -60,6 +60,11 @@
   line-height: 1.5;
   text-align: center;
 }
+/* 点击破绽后横幅切换为反馈文案（绿色，区别于警示语） */
+.g4-inspect-warning.is-feedback {
+  background: #14321f;
+  color: #7ee2a0;
+}
 .g4-inspect-body {
   flex: 1;
   min-height: 0;
@@ -81,6 +86,8 @@
   width: fit-content;
   max-width: 100%;
   margin: 0 auto;
+  /* 允许双指捏合缩放图片，禁止浏览器接管手势 */
+  touch-action: none;
 }
 .g4-shot-image img {
   display: block;

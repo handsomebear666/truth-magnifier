@@ -48,7 +48,7 @@ function handleChoice(val) {
     store.setGameTimeout(() => {
       store.pushMessage({
         sender: "我",
-        text: "二大爷，你看这张照片，大夏天我们南方出现雪山，广告牌的字缺胳膊少腿，不知所云，右下角还有AI生成字样，这是营销号用AI生成的图片，骗点击量的，别信。",
+        text: "二大爷，你看这张照片，桂林哪里有这么大座的雪山，广告牌的字缺胳膊少腿，不知所云，右下角还有AI生成字样，这是营销号用AI生成的图片，骗点击量的，别信。",
         isMe: true,
       });
     }, 1000);
@@ -127,7 +127,7 @@ function handleChoice(val) {
   } else if (val === "L2_B") {
     store.pushMessage({
       sender: "我",
-      text: "三姑千万别填！你看这个网址后缀是.xyz，根本不是官方的。而且免费送东西还要索要银行卡密码，这是经典的邮费诈骗，填了钱就没了！",
+      text: "三姑千万别填！你看这个网址后缀是.xyz，根本不是官方的。而且免费送东西还要索要银行卡密码，这是典型的诈骗，填了钱就没了！",
       isMe: true,
     });
     store.setGameTimeout(() => {

@@ -71,7 +71,7 @@ function smsPopupHtml(level2Solved, isExpanded) {
       </div>
       <div class="sms-body">
         【支付安全】您的验证码为 882931，您正在尝试通过手机号
-        <span class="sms-clickable ${level2Solved ? "sms-keyword-danger" : ""}" data-action="sms-catch">重置支付宝登录密码</span>，请勿泄露。
+        <span class="sms-clickable ${level2Solved ? "sms-keyword-danger" : ""}" data-action="sms-catch">重置支付密码</span>，请勿泄露。
       </div>
     </div>`;
 }

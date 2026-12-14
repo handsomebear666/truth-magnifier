@@ -564,6 +564,8 @@ function updatePage() {
     return;
   }
   const s = store.state;
+  // key 只含决定页面骨架的字段。hotspot.hit 不进 key，改由 updatePhotoState() 增量更新，
+  // 避免点中红框时整页 innerHTML 重建导致图片闪烁。
   const key = [
     s.overlay,
     s.failTitle,
@@ -573,12 +575,41 @@ function updatePage() {
     s.overlayImage,
     s.overlayImageCaption,
     s.hotspot.active,
-    s.hotspot.hit,
     s.articleWords.join(","),
   ].join("|");
-  if (key === renderedPageKey) return;
+  if (key === renderedPageKey) {
+    updatePhotoState();
+    return;
+  }
   renderedPageKey = key;
   el.innerHTML = pageHtml();
+  updatePhotoState();
+}
+
+// 增量更新图片核查页的热区命中 UI，不重建 <img>（防止点红框时图片闪一下）
+function updatePhotoState() {
+  const hs = store.state.hotspot;
+  if (store.state.overlay !== "photo" || !hs.active) return;
+  const el = document.getElementById("page-overlay");
+  if (!el) return;
+  const hit = !!hs.hit;
+
+  // 1) 所有热区：只切 hit class 与可点性
+  el.querySelectorAll(".hotspot-zone").forEach((node) => {
+    node.classList.toggle("hit", hit);
+    if (hit) node.removeAttribute("data-action");
+    else node.setAttribute("data-action", "hotspot-zone");
+  });
+  // 2) 提示语命中后隐藏
+  const tip = el.querySelector(".hotspot-tip");
+  if (tip) tip.classList.toggle("tip-hidden", hit);
+  // 3) 进度数字 + 圆点
+  const flawCount = ASSETS.HOTSPOT_FLAWS[hs.key] ?? (ASSETS.HOTSPOTS[hs.key] || []).length;
+  const strong = el.querySelector(".g3-photo-progress strong");
+  if (strong) strong.textContent = `${hit ? flawCount : 0} / ${flawCount}`;
+  el.querySelectorAll(".g3-photo-dots .g3-photo-dot").forEach((dot) => {
+    dot.classList.toggle("done", hit);
+  });
 }
 
 // 通关/失败界面是大面积全屏弹窗，此时隐藏悬浮提示按钮，避免遮挡与误触

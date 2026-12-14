@@ -199,6 +199,15 @@
 .phone-btn:active {
   transform: scale(0.9);
 }
+/* 剧情进行中：右上角图标置灰、禁用点击，走到剧情暂停点才恢复正常
+   story-locked 加在容器 #phone-btn 上，实际按钮是内部 .phone-btn */
+#phone-btn.story-locked .phone-btn {
+  opacity: 0.45;
+  filter: grayscale(1);
+  pointer-events: none;
+  animation: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
 @keyframes floating-btn {
   0%,
   100% {
@@ -359,8 +368,9 @@
 /* ---------- HintButton ---------- */
 .wx-floating-btn {
   position: absolute;
-  top: 550px;
-  right: 10px;
+  /* 停靠在右下角、与底部对话/输入栏同一行的最右侧，与其它游戏保持一致 */
+  top: calc(100% - 48px);
+  right: 0;
   height: 36px;
   padding: 0 14px 0 10px;
   background-color: rgba(0, 0, 0, 0.45);

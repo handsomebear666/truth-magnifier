@@ -223,11 +223,14 @@ function createStore() {
     messages: [],
     toastText: "",
     showToast: false,
+    inspectorBanner: "", // 水怪图顶部横幅文案：警示语 / 点击破绽后的反馈（不走绿色气泡）
+    inspectorFeedbackActive: false, // 横幅当前是否为破绽反馈（true 显示绿色，false 显示警示黄）
     showDrawer: false,
     drawerOptions: [],
     resultData: { type: "", title: "", text: "" },
     groupName: "相亲相爱一家人 (27)",
     flaws: defaultFlaws(),
+    triggeredImages: [], // 已触发剧情的图片 src：触发后聊天缩略图锁定，不能再点开
   };
 
   // ----- 定时器管理 -----
@@ -263,11 +266,14 @@ function createStore() {
     state.messages = [];
     state.toastText = "";
     state.showToast = false;
+    state.inspectorBanner = "";
+    state.inspectorFeedbackActive = false;
     state.showDrawer = false;
     state.drawerOptions = [];
     state.resultData = { type: "", title: "", text: "" };
     state.groupName = "相亲相爱一家人 (27)";
     state.flaws = defaultFlaws();
+    state.triggeredImages = [];
     notify();
   };
 
@@ -287,10 +293,22 @@ function createStore() {
   // ----- 提示系统 -----
   let toastTimer = null;
   const triggerHint = (text, duration = 2000) => {
+    // 没有文案就不弹气泡（例如删掉了某条提示内容却仍调用），避免出现空的绿色气泡
+    if (text === undefined || text === null || String(text).trim() === "") {
+      if (toastTimer) {
+        clearTimeout(toastTimer);
+        toastTimer = null;
+      }
+      state.toastText = "";
+      state.showToast = false;
+      notify();
+      return;
+    }
     state.toastText = text;
     state.showToast = true;
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
+      toastTimer = null;
       state.showToast = false;
       notify();
     }, duration);
