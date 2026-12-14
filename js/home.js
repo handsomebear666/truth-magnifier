@@ -298,3 +298,14 @@ function renderHome() {
     setTimeout(prefetchAssetLists, 300);
   }
 }
+
+// 从游戏页按手机返回键回到首页时，浏览器可能用 bfcache 恢复页面，
+// 此时 enterGame 之前追加的预加载遮罩（#preload-overlay）还残留在 DOM 里，
+// 导致页面一直卡在“正在进入调查现场…100%”的加载界面。
+// 每次页面显示（含 bfcache 恢复）时清掉残留遮罩，恢复正常首页。
+function clearStalePreloadOverlay() {
+  const overlay = document.getElementById("preload-overlay");
+  if (overlay) overlay.remove();
+}
+window.addEventListener("pageshow", clearStalePreloadOverlay);
+clearStalePreloadOverlay();

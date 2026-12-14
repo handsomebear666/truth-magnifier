@@ -405,3 +405,26 @@ function createStore() {
 const gameStore = createStore();
 // 全局别名 store：供 story-handler.js / main.js 使用（经典脚本共享全局作用域）
 const store = gameStore;
+
+// 息屏/切后台时暂停声音，回到前台后若 BGM 仍应播放则恢复，
+// 避免手机锁屏后背景音乐继续播放。
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (audioEngine.ctx && audioEngine.ctx.state === "running") {
+      audioEngine.ctx.suspend().catch(() => {});
+    }
+    const fb = audioEngine.elements && audioEngine.elements.bgm;
+    audioEngine._fallbackBgmWasPlaying = !!(
+      fb && !fb.paused && !fb.ended
+    );
+    if (fb) fb.pause();
+  } else if (audioEngine.bgmWanted) {
+    if (audioEngine.ctx && audioEngine.ctx.state === "suspended") {
+      audioEngine.ctx.resume().catch(() => {});
+    }
+    const fb = audioEngine.elements && audioEngine.elements.bgm;
+    if (fb && audioEngine._fallbackBgmWasPlaying && fb.paused) {
+      fb.play().catch(() => {});
+    }
+  }
+});

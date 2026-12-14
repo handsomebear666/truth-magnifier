@@ -250,7 +250,17 @@ function createStore() {
   };
 
   // ----- 音频控制 -----
-  const playSound = (type) => audioEngine.play(type);
+  // 同一次点击可能在中央代理与具体处理函数里各调用一次，这里对 click 做短时去重，
+  // 避免按键音重叠变响，同时保证每个按钮点击都能听到 click.mp3。
+  let lastClickSoundAt = 0;
+  const playSound = (type) => {
+    if (type === "click") {
+      const now = Date.now();
+      if (now - lastClickSoundAt < 80) return;
+      lastClickSoundAt = now;
+    }
+    return audioEngine.play(type);
+  };
   const tryPlayBGM = () => audioEngine.startBgm();
   const stopBgm = () => audioEngine.stopBgm();
   const stopAllAudio = () => audioEngine.stopAll();
@@ -290,6 +300,11 @@ function createStore() {
   // ----- 提示气泡 -----
   let toastTimer = null;
   const triggerHint = (text, duration = 2200) => {
+    // 没有文案就不弹气泡（例如删掉了某条提示内容却仍调用），避免出现空的绿色气泡
+    if (text === undefined || text === null || text === "") {
+      clearHint();
+      return;
+    }
     state.toastText = text;
     state.showToast = true;
     if (toastTimer) {
@@ -468,3 +483,26 @@ function createStore() {
 const gameStore = createStore();
 // 全局别名 store：供 main.js 使用（经典脚本共享全局作用域）
 const store = gameStore;
+
+// 息屏/切后台时暂停声音，回到前台后若 BGM 仍应播放则恢复，
+// 避免手机锁屏后背景音乐继续播放。
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (audioEngine.ctx && audioEngine.ctx.state === "running") {
+      audioEngine.ctx.suspend().catch(() => {});
+    }
+    const fb = audioEngine.elements && audioEngine.elements.bgm;
+    audioEngine._fallbackBgmWasPlaying = !!(
+      fb && !fb.paused && !fb.ended
+    );
+    if (fb) fb.pause();
+  } else if (audioEngine.bgmWanted) {
+    if (audioEngine.ctx && audioEngine.ctx.state === "suspended") {
+      audioEngine.ctx.resume().catch(() => {});
+    }
+    const fb = audioEngine.elements && audioEngine.elements.bgm;
+    if (fb && audioEngine._fallbackBgmWasPlaying && fb.paused) {
+      fb.play().catch(() => {});
+    }
+  }
+});

@@ -24,6 +24,34 @@ const HOTSPOTS = {
   },
 };
 
+// 每个破绽对应的专属提示；按数组顺序，只提示还没被点出来的破绽
+const FLAW_HINT_TIPS = {
+  inspector: [
+    ["mountain", "图片上怎么会有雪山？"],
+    ["billboard", "广告牌上是文字吗？"],
+    ["ai", "图片右下角写的是什么？"],
+  ],
+  taobao: [
+    ["url", "网址怎么怪怪的？"],
+    ["countdown", "这个倒计时怎么一直没有动过？"],
+    ["password", "怎么还要直接输入银行卡密码？"],
+  ],
+  facetime: [
+    ["channel", "官方客服为什么要用外部会议软件？"],
+    ["transfer", "为什么还要转到指定账户进行验资？"],
+    ["screenshare", "客服还发起了屏幕共享？"],
+  ],
+};
+
+// 返回该组里第一个还没被点出的破绽提示；已点出的跳过，全部找到则返回 null
+function nextUnfoundFlawHint(groupKey, flawGroup) {
+  const tips = FLAW_HINT_TIPS[groupKey] || [];
+  for (const [key, tip] of tips) {
+    if (!flawGroup[key]) return tip;
+  }
+  return null;
+}
+
 // ----- 供剧情 v-html 内联 onclick 调用 -----
 window.openTaobao = () => handleLinkClick("taobao");
 window.openFaceTime = () => handleLinkClick("facetime");
@@ -659,20 +687,23 @@ function hintLogic() {
   }
   const f = s.flaws;
   if (s.activeOverlay === "inspector") {
-    if (!(f.inspector.mountain && f.inspector.billboard && f.inspector.ai))
-      store.triggerHint("💡 提示：这张图有3处破绽——雪山、扭曲的广告牌文字、AI水印，点出来！", 3000);
-    else
-      store.triggerHint("💡 提示：破绽都找到啦，接下来回答群里的问题~", 2500);
+    const tip = nextUnfoundFlawHint("inspector", f.inspector);
+    store.triggerHint(
+      `💡 提示：${tip || "破绽都找到啦，接下来回答群里的问题~"}`,
+      tip ? 3000 : 2500,
+    );
   } else if (s.activeOverlay === "taobao") {
-    if (!(f.taobao.url && f.taobao.countdown && f.taobao.password))
-      store.triggerHint("💡 提示：这个钓鱼网站有3处破绽——奇怪的网址后缀、虚假倒计时、索要银行卡密码！", 3200);
-    else
-      store.triggerHint("💡 提示：破绽找齐了，回复三姑劝她别填~", 2500);
+    const tip = nextUnfoundFlawHint("taobao", f.taobao);
+    store.triggerHint(
+      `💡 提示：${tip || "破绽找齐了，回复三姑劝她别填~"}`,
+      tip ? 3000 : 2500,
+    );
   } else if (s.activeOverlay === "facetime") {
-    if (!(f.facetime.channel && f.facetime.transfer && f.facetime.screenshare))
-      store.triggerHint("💡 提示：视频诈骗3处破绽——外部软件通话、安全账户转账、要求屏幕共享！", 3200);
-    else
-      store.triggerHint("💡 提示：破绽找齐了，快回复制止老爸~", 2500);
+    const tip = nextUnfoundFlawHint("facetime", f.facetime);
+    store.triggerHint(
+      `💡 提示：${tip || "破绽找齐了，快回复制止老爸~"}`,
+      tip ? 3000 : 2500,
+    );
   } else if (s.showDrawer) {
     store.triggerHint("💡 提示：结合刚才找到的破绽，选出正确的回复~", 2500);
   } else if (s.currentLevel === 1) {

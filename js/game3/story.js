@@ -303,7 +303,12 @@ const GAME_STORY = {
     {
       sender: "我",
       isMe: true,
-      text: "查到了，这个专利的类型是外观设计。它只说明盒子外观被保护，跟能不能治病没关系。",
+      text: "我看了一下截图，这个专利的类型是外观设计。它只说明盒子外观被保护，跟能不能治病没关系。",
+    },
+    {
+      sender: "我",
+      isMe: true,
+      text: "它只说明盒子外观设计被保护，跟能不能治病没关系。",
     },
     { sender: "我", isMe: true, text: "它只保护包装盒的外观设计，跟理疗效果没有一点关系" },
     { sender: "老周", avatar: "uncle", text: "啊？我以为是产品技术获得国家认证呢……" },
@@ -343,13 +348,13 @@ const GAME_STORY = {
     L1_subject: {
       title: "这家公众号的主体是个人，个人公众号代表什么？",
       options: [
-        { label: "A. 正规医院或医疗机构官方账号", value: "A" },
-        { label: "B. 高校、科研院所等科研机构官方账号", value: "B" },
+        { label: "正规医院或医疗机构官方账号", value: "A" },
+        { label: "高校、科研院所等科研机构官方账号", value: "B" },
         {
-          label: "C. 以个人身份注册或运营的账号，不能直接等同于认证的机构官方账号",
+          label: "以个人身份注册或运营的账号，不能直接等同于认证的机构官方账号",
           value: "C",
         },
-        { label: "D. 医药企业官方认证账号", value: "D" },
+        { label: "医药企业官方认证账号", value: "D" },
       ],
       correct: "C",
       wrongHint: "再想想~“个人公众号”的意思该怎么理解呢？",
@@ -359,11 +364,12 @@ const GAME_STORY = {
     L3_platform: {
       title: "你准备去哪个官方平台查询专利信息？",
       options: [
-        { label: "A. XX专利快速查询网", value: "A" },
-        { label: "B. 国家知识产权局专利检索及分析系统", value: "B" },
-        { label: "C. 国际专利认证中心", value: "C" },
+        { label: "XX专利快速查询网", value: "A" },
+        { label: "国家知识产权局专利检索及分析系统", value: "B" },
+        { label: "国际专利认证中心", value: "C" },
       ],
       correct: "B",
+      hint: "💡 提示：负责专利的国家机构应该是知识产权局吧？",
       wrongHint: "选错啦，请重新选择官方平台。",
       fail: {
         A: {
@@ -379,9 +385,9 @@ const GAME_STORY = {
     L3_type: {
       title: "专利截图中显示的是“外观设计产品”，这说明该专利是什么类型的专利？",
       options: [
-        { label: "A. 发明专利", value: "A" },
-        { label: "B. 实用新型专利", value: "B" },
-        { label: "C. 外观设计专利", value: "C" },
+        { label: "发明专利", value: "A" },
+        { label: "实用新型专利", value: "B" },
+        { label: "外观设计专利", value: "C" },
       ],
       correct: "C",
       wrongHint: "再想想~“外观设计产品”的意思该怎么理解呢？",
@@ -391,9 +397,9 @@ const GAME_STORY = {
     L3_what: {
       title: "“外观设计专利”是什么意思呢？",
       options: [
-        { label: "A. 专利的技术效果通过国家认证", value: "A" },
-        { label: "B. 专利技术非常先进", value: "B" },
-        { label: "C. 保护专利产品的形状、图案和色彩设计", value: "C" },
+        { label: "专利的技术效果通过国家认证", value: "A" },
+        { label: "专利技术非常先进", value: "B" },
+        { label: "保护专利产品的形状、图案和色彩设计", value: "C" },
       ],
       correct: "C",
       wrongHint: "再想想~ 外观设计，重点在“外观”两个字上。",
@@ -403,11 +409,12 @@ const GAME_STORY = {
     L3_device: {
       title: "“器械号”要去哪个官方平台查呢？",
       options: [
-        { label: "A. 全国医疗器械查询网", value: "A" },
-        { label: "B. 国家药品监督管理局官网医疗器械查询", value: "B" },
-        { label: "C. 健康养生认证中心", value: "C" },
+        { label: "全国医疗器械查询网", value: "A" },
+        { label: "国家药品监督管理局官网医疗器械查询", value: "B" },
+        { label: "健康养生认证中心", value: "C" },
       ],
       correct: "B",
+      hint: "💡 提示：查医疗器械的正规注册信息，得去国家药品监督管理局官网哦~",
       wrongHint: "选错啦，请重新选择官方平台。",
       fail: {
         A: {

@@ -7,6 +7,36 @@ const app4 = document.getElementById("game4-app");
 // 图片文件名 → 关卡号（真实截图到位后仍按此对应关系进入核查面板）
 const IMAGE_LEVELS = { shiwu: 1, tongzhi: 2, jietu: 3 };
 
+// 每个截图关卡的每个破绽对应的专属提示；按数组顺序，只提示还没被点出来的破绽。
+// 注意 subject 在 level1 / level2 都存在但文案不同，所以按关卡分组。
+const FLAW_HINT_TIPS = {
+  1: [
+    ["subject", "食品局是什么国家行政机关？"],
+    ["scare", "食物相克的内容说得这么绝对？"],
+    ["source", "这张图片内容的来源是？"],
+  ],
+  2: [
+    ["title", "红头怎么是“紧急通知”？"],
+    ["subject", "微信群管理办公室这个主体规范吗？"],
+    ["scope", "怎么文件里还会有最终解释权的说法？"],
+    ["document", "公章怎么这么模糊？"],
+  ],
+  3: [
+    ["time", "公共气象预警怎么只会内部通知？"],
+    ["level", "气象预警怎么会蓝色红色乱用？"],
+    ["inside", "公共气象预警信息怎么会说看完删除？"],
+  ],
+};
+
+// 返回该关卡里第一个还没被点出的破绽提示；已点出的跳过，全部找到则返回 null
+function nextUnfoundFlawHint(level, foundFlaws) {
+  const tips = FLAW_HINT_TIPS[level] || [];
+  for (const [key, tip] of tips) {
+    if (!foundFlaws.includes(key)) return tip;
+  }
+  return null;
+}
+
 // ============================================================
 // 骨架渲染
 // ============================================================
@@ -439,6 +469,10 @@ app4.addEventListener("click", (e) => {
   const target = e.target.closest("[data-action]");
   if (!target) return;
   const action = target.dataset.action;
+
+  // 所有按钮点击统一播放按键音（store 内 80ms 去重，避免与分支内调用重叠）
+  store.playSound("click");
+
   switch (action) {
     case "back":
       goHome();
@@ -497,16 +531,11 @@ function hintLogic() {
   } else if (s.level >= 1 && s.level <= 3) {
     const def = GAME_STORY.levels[s.level];
     if (s.overlay === "inspect") {
-      // 提示文案由当前关卡的破绽数据动态生成，与“发现破绽”一一对应：
-      // 改了 story.js 里任一破绽的 label/tip，这里会同步，不会出现提示与破绽对不上的情况。
-      const inspectDef = GAME_STORY.levels[s.inspectLevel] || def;
-      const flaws = inspectDef ? inspectDef.flaws : [];
-      const list = flaws.map((f, i) => `${i + 1}.${f.label}`).join("、");
+      // 专属提示：按关卡顺序只提示还没被点出来的破绽，已点出的跳过。
+      const tip = nextUnfoundFlawHint(s.inspectLevel, s.foundFlaws);
       store.triggerHint(
-        flaws.length
-          ? `💡 提示：这张截图藏有 ${flaws.length} 处破绽——${list}，逐一点出来！`
-          : "💡 提示：仔细看看这张截图，把可疑的地方点出来！",
-        3600,
+        `💡 提示：${tip || "破绽都找到啦，接下来在群里回复吧~"}`,
+        tip ? 3200 : 2500,
       );
     } else if (s.choice.show) {
       store.triggerHint("💡 提示：结合刚才找到的破绽，选择理性辟谣的那一项~", 3000);

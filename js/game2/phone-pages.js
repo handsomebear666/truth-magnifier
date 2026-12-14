@@ -99,14 +99,14 @@ function officialAccountHtml(state) {
             <img src="${ASSETS.ICONS.icon_dots}" class="at-icon at-more" alt="更多" />
           </div>
         </div>
-        <div class="oa-grey-info">
+        <div class="oa-grey-info" data-action="nav" data-page="oa-profile" style="cursor: pointer">
           <img src="${ASSETS.IMAGES.oa_icon}" class="oa-grey-logo" alt="" />
           <div>
             <div class="oa-grey-name">XX市图书管活动中心</div>
             <div class="oa-grey-region">山东</div>
           </div>
         </div>
-        <div class="oa-grey-sign">您好，XX市图书馆欢迎您的关注~</div>
+        <div class="oa-grey-sign" data-action="nav" data-page="oa-profile" style="cursor: pointer">您好，XX市图书馆欢迎您的关注~</div>
       </div>
 
       <div class="oa-sheet">

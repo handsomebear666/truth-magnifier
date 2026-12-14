@@ -230,6 +230,7 @@ function defaultQuiz() {
     title: "",
     options: [],
     correct: "",
+    hint: "", // 提示按钮专用引导文案（区别于答错反馈 wrongHint）
     wrongHint: "",
     explain: "",
     feedback: "", // 答错时的即时反馈文字
@@ -307,7 +308,17 @@ function createStore() {
   };
 
   // ----- 音频控制 -----
-  const playSound = (type) => audioEngine.play(type);
+  // 同一次点击可能在中央代理与具体处理函数里各调用一次，这里对 click 做短时去重，
+  // 避免按键音重叠变响，同时保证每个按钮点击都能听到 click.mp3。
+  let lastClickSoundAt = 0;
+  const playSound = (type) => {
+    if (type === "click") {
+      const now = Date.now();
+      if (now - lastClickSoundAt < 80) return;
+      lastClickSoundAt = now;
+    }
+    return audioEngine.play(type);
+  };
   const tryPlayBGM = () => audioEngine.startBgm();
   const stopBgm = () => audioEngine.stopBgm();
   const stopAllAudio = () => audioEngine.stopAll();
@@ -473,6 +484,7 @@ function createStore() {
       title: q.title,
       options: q.options,
       correct: q.correct,
+      hint: q.hint || "",
       wrongHint: q.wrongHint || "",
       explain: q.explain || "",
       feedback: "",
@@ -659,3 +671,26 @@ function createStore() {
 const gameStore = createStore();
 // 全局别名 store：供 main.js 使用（经典脚本共享全局作用域）
 const store = gameStore;
+
+// 息屏/切后台时暂停声音，回到前台后若 BGM 仍应播放则恢复，
+// 避免手机锁屏后背景音乐继续播放。
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (audioEngine.ctx && audioEngine.ctx.state === "running") {
+      audioEngine.ctx.suspend().catch(() => {});
+    }
+    const fb = audioEngine.elements && audioEngine.elements.bgm;
+    audioEngine._fallbackBgmWasPlaying = !!(
+      fb && !fb.paused && !fb.ended
+    );
+    if (fb) fb.pause();
+  } else if (audioEngine.bgmWanted) {
+    if (audioEngine.ctx && audioEngine.ctx.state === "suspended") {
+      audioEngine.ctx.resume().catch(() => {});
+    }
+    const fb = audioEngine.elements && audioEngine.elements.bgm;
+    if (fb && audioEngine._fallbackBgmWasPlaying && fb.paused) {
+      fb.play().catch(() => {});
+    }
+  }
+});

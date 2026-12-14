@@ -101,11 +101,13 @@
   border-radius: 20px;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
   border: 2px solid #e0e0e0;
-  transition: all 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+  transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1),
+    box-shadow 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
   box-sizing: border-box;
   padding: 25px;
 }
-/* 后面的卡片只露出纯白纸边，避免上一张的文字透出来 */
+/* 只让位移/缩放走动画；opacity 与 z-index 瞬时切换，避免往回翻时
+   深度隐藏卡（opacity:0、z-index:0）淡入导致文字延迟约 0.5 秒 */
 .knowledge-card.deck-behind {
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.07);
 }

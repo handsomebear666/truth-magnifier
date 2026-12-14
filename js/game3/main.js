@@ -581,15 +581,27 @@ function updatePage() {
   el.innerHTML = pageHtml();
 }
 
+// 通关/失败界面是大面积全屏弹窗，此时隐藏悬浮提示按钮，避免遮挡与误触
+function updateHintButton() {
+  const btn = document.getElementById("hint-btn");
+  if (!btn) return;
+  const resultScreen =
+    store.state.overlay === "certificate" || store.state.overlay === "fail";
+  btn.style.display = resultScreen ? "none" : "";
+}
+
 function updateToast() {
   const toast = document.getElementById("systemToast");
   const text = document.getElementById("toast-text");
   if (toast) {
     toast.classList.toggle("show", store.state.showToast);
-    // 答题面板打开时气泡移到顶部，避免遮挡选项
+    // 任意选项面板打开时气泡都移到顶部，避免遮挡下方选项
+    // 覆盖：单选题(quiz)、多选题(multiQuiz)、开场分支选项抽屉(choice)
     toast.classList.toggle(
       "toast-top",
-      store.state.quiz.show || store.state.multiQuiz.show,
+      store.state.quiz.show ||
+        store.state.multiQuiz.show ||
+        store.state.choice.show,
     );
   }
   if (text) text.textContent = store.state.toastText;
@@ -608,6 +620,7 @@ function syncUI() {
   updateMultiQuiz();
   updatePage();
   updateToast();
+  updateHintButton();
 }
 
 // ============================================================
@@ -910,7 +923,7 @@ function handlePatentImage() {
   if (patentTriggered) return; // 已触发剧情：图片锁定，不再进入热区
   store.playSound("click");
   store.activateHotspot("zhuanli");
-  store.openOverlay("photo", ASSETS.IMAGES.patent, "专利检索截图");
+  store.openOverlay("photo", ASSETS.IMAGES.patent, "");
   store.clearHint();
 }
 
@@ -949,6 +962,9 @@ app.addEventListener("click", (e) => {
   const target = e.target.closest("[data-action]");
   if (!target) return;
   const action = target.dataset.action;
+
+  // 所有按钮点击统一播放按键音（store 内 80ms 去重，避免与分支内调用重叠）
+  store.playSound("click");
 
   // 剧情仍在播放时禁止打开图片/推文（含热区图、专利图、专家图放大），
   // 必须等这一阶段剧情走完（scriptPlaying=false）才允许点击。
@@ -1058,21 +1074,21 @@ function hintLogic() {
     store.triggerHint("💡 提示：看看群里聊什么，先做出你的选择~", 2800);
   } else if (s.level === 1) {
     if (s.quiz.show) {
-      store.triggerHint(s.quiz.wrongHint || "💡 提示：以个人身份注册的账号，不能直接当成认证的机构官方账号~", 2800);
+      store.triggerHint(s.quiz.hint || s.quiz.wrongHint || "💡 提示：以个人身份注册的账号，不能直接当成认证的机构官方账号~", 2800);
     } else if (s.overlay === "article") {
       store.triggerHint(s.articleWords.length < articleWordsTotal
         ? "💡 提示：点文中那些“听起来高级、看不懂”的词，把它们圈出来！"
-        : "💡 提示：可疑词都圈好啦，点右上角进入公众号主页查主体~", 3000);
+        : "💡 提示：可疑词都圈好啦，点击公众号名称进入公众号主页查主体吧~", 3000);
     } else if (s.overlay === "oa") {
       store.triggerHint(s.oaSub === "profile"
-        ? "💡 提示：看看这个公众号的“主体”是谁？点主体资料进去查查~"
-        : "💡 提示：主体只是个人，却在发医疗疗效内容——这就是破绽！选对答案~", 3000);
+        ? "💡 提示：看看这个公众号的“主体”是谁？点公众号名称部分进去看看~"
+        : "💡 提示：主体类型那栏写的是什么呢？", 3000);
     } else {
       store.triggerHint("💡 提示：点击刘姨转发的推文，一起看看这篇文章吧~", 2800);
     }
   } else if (s.level === 2) {
     if (s.multiQuiz.show) {
-      store.triggerHint("💡 提示：找出夸大疗效、伪科学的广告话术，选够4个正确项~", 3000);
+      store.triggerHint("💡 提示：哪些选项是真的能对专家信息进行判断的呢？", 3000);
     } else if (s.overlay === "photo" && s.hotspot.active) {
       store.triggerHint("💡 提示：点图片里标红的区域，找出关键破绽！", 3000);
     } else if (level2Stage === "duibi") {
@@ -1082,9 +1098,9 @@ function hintLogic() {
     }
   } else if (s.level === 3) {
     if (s.quiz.show) {
-      store.triggerHint(s.quiz.wrongHint || "💡 提示：再想想，选出正确的答案~", 3000);
+      store.triggerHint(s.quiz.hint || s.quiz.wrongHint || "💡 提示：再想想，选出正确的答案~", 3000);
     } else if (s.overlay === "photo" && s.hotspot.active) {
-      store.triggerHint("💡 提示：点专利截图里标红的区域，找出“外观设计”的说明！", 3000);
+      store.triggerHint("💡 提示：点专利截图里含“外观设计”的说明！", 3000);
     } else {
       store.triggerHint("💡 提示：点击老周发的专利截图，查查这个“专利”的真面目~", 3000);
     }
