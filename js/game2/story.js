@@ -134,7 +134,7 @@ const GAME_STORY = {
       id: 17,
       name: "妈妈",
       emotion: "surprised",
-      text: "原来是这样！我这就去群里揭穿它，让群主把它踢了！",
+      text: "原来是这样！我这就去群里揭穿她，让群主把她踢了！",
       nextId: 18,
     },
     {

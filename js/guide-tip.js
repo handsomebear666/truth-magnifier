@@ -92,22 +92,39 @@ const GuideTip = (() => {
   // 「发现破绽」确认框点「确定」时，组件已播一声音效，而各游戏业务回调
   // （doReveal / doFindFlaw / triggerL*Debunk 等）里通常还会再播一声，导致连续两声。
   // 这里在执行业务回调期间临时吞掉重复的 click 音效，回调结束即还原，不改任何游戏代码。
-  // 注意：业务回调可能含 setTimeout 延时动作，click 只在同步阶段吞；延时里的音效属后续反馈，保留。
+  // 注意1：确认框有 180ms 按下动画，回调是延时执行的，已超出 store 里 80ms 的 click 去重窗口，
+  //       所以必须在回调执行期间主动吞音，不能只依赖 store 的去重。
+  // 注意2：业务回调里可能走闭包内的 playClickAudio()（如 game2 凑齐破绽后的 returnToDialogue），
+  //       它绕过 store.playSound 直接调 audioEngine.playOneShot("click")，替换 store.playClickAudio
+  //       拦不住闭包内调用，因此在最底层临时拦截 audioEngine.playOneShot 的 click（其它音效照常）。
+  // 注意3：业务回调可能含 setTimeout 延时动作，click 只在同步阶段吞；延时里的音效属后续反馈，保留。
   function runConfirmCallback(cb) {
     if (typeof cb !== "function") return;
     if (typeof store === "undefined" || !store || typeof store.playSound !== "function") {
       cb();
       return;
     }
-    const original = store.playSound;
+    const originalSound = store.playSound;
     store.playSound = function (type) {
       if (type === "click") return; // 组件已经播过，吞掉业务回调里的这一声
-      return original.apply(this, arguments);
+      return originalSound.apply(this, arguments);
     };
+    // 业务回调里的 returnToDialogue/togglePhone 会走闭包内的 playClickAudio()，
+    // 它绕过 store.playSound 直接调 audioEngine.playOneShot("click")，
+    // 替换 store.playClickAudio 拦不住闭包内调用，只能在最底层拦截 click 音效。
+    const engine = typeof audioEngine !== "undefined" ? audioEngine : null;
+    const originalOneShot = engine && engine.playOneShot;
+    if (originalOneShot) {
+      engine.playOneShot = function (type) {
+        if (type === "click") return; // 组件已经播过，吞掉业务回调里的这一声
+        return originalOneShot.apply(this, arguments);
+      };
+    }
     try {
       cb();
     } finally {
-      store.playSound = original;
+      store.playSound = originalSound;
+      if (originalOneShot) engine.playOneShot = originalOneShot;
     }
   }
 

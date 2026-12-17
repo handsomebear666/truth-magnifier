@@ -8,10 +8,10 @@ const app = document.getElementById("game3-app");
 // 推文中可点击的关键词总数：需全部点完才会出现“伪科学缝合怪”引导气泡
 const articleWordsTotal = Object.keys(GAME_STORY.article.words).length;
 // ---- 推文可疑词聚光灯找茬控制器（水怪关卡同款「8秒提示+确认框+回看」）----
-// 短提示取自 tip 的前半句，确认说明用完整 tip
+// 可疑词高亮的普通引导提示统一用简短的「点击看看」，完整解释仍由 tip/detail
+// 用于点击后的确认框和回看说明，不丢失科普内容。
 function g3ArticleShortHint(tip) {
-  const s = String(tip || "").replace(/^✅\s*/, "");
-  return s.length > 16 ? s.slice(0, 16) + "…" : s;
+  return "点击看看";
 }
 let g3ArticleGuide = null;
 function initG3ArticleGuide() {
@@ -550,7 +550,7 @@ function oaProfileHtml() {
           </div>
         </div>
         <div class="oa-posts-container">
-          <div class="oa-post-card" data-action="open-article">
+          <div class="oa-post-card">
             <div class="post-date">今天</div>
             <div class="post-content-row">
               <div class="post-text-col">
