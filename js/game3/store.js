@@ -278,8 +278,6 @@ function createStore() {
     hotspot: defaultHotspot(),
     failContext: null, // 失败弹窗的返回上下文：{ quizId } 或 null（开场分支）
     badges: [],
-    toastText: "",
-    showToast: false,
   };
 
   // ----- 定时器管理 -----
@@ -337,10 +335,6 @@ function createStore() {
   // ----- 游戏重置 -----
   const resetGame = () => {
     clearAllTimers();
-    if (toastTimer) {
-      clearTimeout(toastTimer);
-      toastTimer = null;
-    }
     state.messages = [];
     state.groupName = GAME_STORY.title;
     state.level = 0;
@@ -360,40 +354,6 @@ function createStore() {
     state.hotspot = defaultHotspot();
     state.failContext = null;
     state.badges = [];
-    state.toastText = "";
-    state.showToast = false;
-    notify();
-  };
-
-  // ----- 提示系统（底部气泡）-----
-  // duration <= 0 表示常驻气泡，不会自动消失，需调用 clearHint 手动关闭
-  let toastTimer = null;
-  const triggerHint = (text, duration = 2200) => {
-    // 没有文案就不弹气泡（例如删掉了某条提示内容却仍调用），避免出现空的绿色气泡
-    if (text === undefined || text === null || String(text).trim() === "") {
-      clearHint();
-      return;
-    }
-    state.toastText = text;
-    state.showToast = true;
-    if (toastTimer) {
-      clearTimeout(toastTimer);
-      toastTimer = null;
-    }
-    if (duration > 0) {
-      toastTimer = setTimeout(() => {
-        state.showToast = false;
-        notify();
-      }, duration);
-    }
-    notify();
-  };
-  const clearHint = () => {
-    if (toastTimer) {
-      clearTimeout(toastTimer);
-      toastTimer = null;
-    }
-    state.showToast = false;
     notify();
   };
 
@@ -407,7 +367,7 @@ function createStore() {
   };
 
   // ----- 消息系统 -----
-  const pushMessage = (msg) => {
+  const pushMessage = (msg, silent = false) => {
     if (!msg.avatar && msg.sender && senderAvatarMap[msg.sender]) {
       msg.avatar = senderAvatarMap[msg.sender];
     }
@@ -416,10 +376,17 @@ function createStore() {
       hidden: false,
       ...msg,
     });
-    if (!msg.isMe && msg.type !== "sys" && msg.type !== "time") {
+    if (!silent && !msg.isMe && msg.type !== "sys" && msg.type !== "time") {
       playSound("message");
     }
     notify();
+  };
+  // 把前置章节剧情一次性铺成聊天记录（静音、无动画），用于「选择章节」从中间开始
+  const seedHistory = (scriptArray) => {
+    scriptArray.forEach((item) => {
+      if (item.type === "toast") return;
+      pushMessage(item, true);
+    });
   };
 
   // ----- 剧本播放引擎 -----
@@ -641,10 +608,9 @@ function createStore() {
     stopBgm,
     stopAllAudio,
     vibrate,
-    triggerHint,
-    clearHint,
     awardBadge,
     pushMessage,
+    seedHistory,
     playScript,
     openOverlay,
     closeOverlay,

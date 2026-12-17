@@ -7,7 +7,15 @@ const monsterImg = ASSETS.IMAGES.monster;
 const meImg = ASSETS.AVATARS.me;
 
 let currentInspectImage = "";
+// 图片纯查看模式：图片已触发过剧情后再次点开时为 true，只显示大图，不渲染红框、不触发剧情
+let viewOnlyImage = false;
 let drawerConfig = { title: "", options: [] };
+
+// ----- 聚光灯引导计时/计数（三场景）-----
+let g1ChatGuideTimer = null;   // 聊天界面（关卡1图片 / 关卡2、3链接）5 秒未点击的引导
+let g1ChatClickCount = 0;      // 聊天界面点非目标区域次数（满 5 次触发引导，且每次点击重置 5 秒）
+let g1InspectIdleTimer = null; // 核查页：8 秒无操作的引导
+let g1WrongClickCount = 0;     // 核查页找茬：点错次数（点非破绽区域）
 
 const HOTSPOTS = {
   mountain: {
@@ -43,6 +51,11 @@ const FLAW_HINT_TIPS = {
   ],
 };
 
+// 把「✅ 发现破绽：xxx」这类反馈文案转成纯说明，用于回看模式对话框
+function reviewText(hint) {
+  return String(hint || "").replace(/^✅\s*(发现|找到)破绽[：:]\s*/, "");
+}
+
 // 返回该组里第一个还没被点出的破绽提示；已点出的跳过，全部找到则返回 null
 function nextUnfoundFlawHint(groupKey, flawGroup) {
   const tips = FLAW_HINT_TIPS[groupKey] || [];
@@ -50,6 +63,240 @@ function nextUnfoundFlawHint(groupKey, flawGroup) {
     if (!flawGroup[key]) return tip;
   }
   return null;
+}
+
+// 返回该组里第一个还没被点出的破绽 [key, tip]；全部找到则返回 null
+function nextUnfoundFlaw(groupKey, flawGroup) {
+  const tips = FLAW_HINT_TIPS[groupKey] || [];
+  for (const pair of tips) {
+    if (!flawGroup[pair[0]]) return pair;
+  }
+  return null;
+}
+
+// ---- 淘宝 / 视频会议场景：破绽清单 + 聚光灯控制器（与找茬关卡同一套体验）----
+const G1_SCENE_FLAWS = {
+  taobao: {
+    keys: ["url", "countdown", "password"],
+    info: {
+      url: ["网址怎么怪怪的？", "正规官方网站绝不会包含 free、xyz 等奇怪后缀！"],
+      countdown: ["这个倒计时怎么一直没有动过？", "利用虚假倒计时制造焦虑，逼迫受害者失去理智。"],
+      password: ["怎么还要银行卡账号和密码？", "正规平台绝不会在网页直接索要银行卡账号和密码！"],
+    },
+    // 银行卡号 + 银行卡密码是同一个破绽，聚光灯要把两行一起框住 → 定位到它们的共同容器
+    selector: (k) =>
+      k === "password"
+        ? ".password-pair"
+        : `[data-action="reveal-taobao"][data-key="${k}"]`,
+    level: 2,
+  },
+  facetime: {
+    keys: ["channel", "transfer", "screenshare"],
+    info: {
+      channel: ["官方客服为什么要用外部会议软件？", "官方客服绝不会使用外部会议软件或视频电话联系你！"],
+      transfer: ["为什么还要转到指定账户进行验资？", "官方没有所谓的安全账户，要求转账验资100%是诈骗！"],
+      screenshare: ["客服还发起了屏幕共享？", "一旦开启屏幕共享，你的密码和验证码将对骗子完全透明！"],
+    },
+    selector: (k) => `[data-action="reveal-facetime"][data-key="${k}"]`,
+    level: 3,
+  },
+};
+
+function g1SceneAllFound(scene) {
+  const def = G1_SCENE_FLAWS[scene];
+  const f = store.state.flaws[scene];
+  return def.keys.every((k) => f[k]);
+}
+
+function makeG1SceneGuide(scene) {
+  const def = G1_SCENE_FLAWS[scene];
+  return GuideTip.createFlawGuide({
+    isActive: () => store.state.activeOverlay === scene && !store.state.scriptPlaying,
+    isViewOnly: () => g1SceneAllFound(scene),
+    getUnfound: () => {
+      const f = store.state.flaws[scene];
+      return def.keys
+        .filter((k) => !f[k])
+        .map((k) => ({
+          key: k,
+          hint: def.info[k][0],
+          detail: def.info[k][1],
+          el: document.querySelector(def.selector(k)),
+        }))
+        .filter((x) => x.el);
+    },
+    isFound: (k) => !!store.state.flaws[scene][k],
+    reviewText: (k) => def.info[k][1],
+    doReveal: (k) => doRevealG1Scene(scene, k),
+  });
+}
+
+const g1TaobaoGuide = makeG1SceneGuide("taobao");
+const g1FacetimeGuide = makeG1SceneGuide("facetime");
+function g1SceneGuide(scene) {
+  return scene === "taobao" ? g1TaobaoGuide : g1FacetimeGuide;
+}
+
+// 清掉全部聚光灯引导相关计时器与高亮（切关/重玩/返回时调用）
+function clearGuideTimers() {
+  if (g1ChatGuideTimer) {
+    clearTimeout(g1ChatGuideTimer);
+    g1ChatGuideTimer = null;
+  }
+  if (g1InspectIdleTimer) {
+    clearTimeout(g1InspectIdleTimer);
+    g1InspectIdleTimer = null;
+  }
+  g1ChatClickCount = 0;
+  g1WrongClickCount = 0;
+  g1TaobaoGuide.clear();
+  g1FacetimeGuide.clear();
+  if (typeof GuideTip !== "undefined") GuideTip.hide();
+}
+
+// ============ 聊天界面统一聚光灯引导（关卡1图片 / 关卡2、3链接）============
+// 触发规则（仅限聊天界面 activeOverlay === "none"）：
+//   5 秒未点击 或 点击 5 次非目标区域 → 出现高亮引导；
+//   聊天界面每次点击都会重置 5 秒计时（玩家正在操作时不被打断）。
+// 核查页（inspector/taobao/facetime）仍走各自 8 秒 / 5 次点错机制。
+const CHAT_GUIDE_IDLE_MS = 5000;
+const CHAT_GUIDE_WRONG_THRESHOLD = 5;
+
+// 按当前关卡算出聊天界面应高亮的目标（关卡1=水怪图，关卡2=三姑链接，关卡3=老爸链接）
+function chatGuideTarget() {
+  const s = store.state;
+  if (s.scriptPlaying || s.activeOverlay !== "none") return null;
+  const lv = s.currentLevel;
+  if (lv === 1) {
+    if (s.triggeredImages.includes(monsterImg)) return null;
+    const el = document.querySelector(
+      `.msg-image[data-image-src="${monsterImg}"]`,
+    );
+    if (!el) return null;
+    return {
+      el,
+      text: "点击二大爷发的图片，放大看看吧~",
+      pad: 12,
+      onTargetClick: () => handleImageClick(monsterImg),
+    };
+  }
+  if (lv === 2 || lv === 3) {
+    const type = lv === 2 ? "taobao" : "facetime";
+    const f = s.flaws[type];
+    if (!f || !f.isOpen) return null;
+    if (g1SceneAllFound(type)) return null;
+    const selector =
+      type === "taobao" ? ".chat-link-taobao" : ".chat-link-facetime";
+    const el = document.querySelector(selector);
+    if (!el) return null;
+    return {
+      el,
+      text:
+        type === "taobao"
+          ? "点击三姑发的链接，进去找找破绽~"
+          : "点击老爸发的会议链接，进去找找破绽~",
+      pad: 8,
+      onTargetClick: () => handleLinkClick(type),
+    };
+  }
+  return null;
+}
+
+// 显示聊天界面高亮引导
+function showChatGuide() {
+  const g = chatGuideTarget();
+  if (!g) return;
+  GuideTip.show(g.el, {
+    text: g.text,
+    mode: "clickTarget",
+    pad: g.pad,
+    onTargetClick: g.onTargetClick,
+    // 点「关闭」只关本次提示，重新数 5 秒
+    onClose: resetChatGuideIdle,
+  });
+}
+
+// 启动/重置 5 秒未点击计时
+function resetChatGuideIdle() {
+  if (g1ChatGuideTimer) clearTimeout(g1ChatGuideTimer);
+  g1ChatGuideTimer = null;
+  const s = store.state;
+  if (s.scriptPlaying || s.activeOverlay !== "none") return;
+  g1ChatGuideTimer = setTimeout(() => {
+    g1ChatGuideTimer = null;
+    showChatGuide();
+  }, CHAT_GUIDE_IDLE_MS);
+}
+
+// 聊天界面点击了非目标区域：累计 5 次触发引导；每次点击重置 5 秒计时
+function onChatWrongClick() {
+  const s = store.state;
+  if (s.scriptPlaying || s.activeOverlay !== "none") return;
+  g1ChatClickCount += 1;
+  if (g1ChatClickCount >= CHAT_GUIDE_WRONG_THRESHOLD) {
+    g1ChatClickCount = 0;
+    if (g1ChatGuideTimer) clearTimeout(g1ChatGuideTimer);
+    g1ChatGuideTimer = null;
+    showChatGuide();
+    return;
+  }
+  resetChatGuideIdle();
+}
+
+// 兼容原调用点（剧情播完后启动聊天引导计时，不再秒出）
+function scheduleChatImageGuide() {
+  resetChatGuideIdle();
+}
+function scheduleChatLinkGuide(type) {
+  resetChatGuideIdle();
+}
+
+// 场景3：找茬页重启动作——清掉旧的无操作计时，重新数 8 秒
+function resetInspectIdle() {
+  if (g1InspectIdleTimer) clearTimeout(g1InspectIdleTimer);
+  g1InspectIdleTimer = null;
+  if (store.state.scriptPlaying || store.state.activeOverlay !== "inspector") return;
+  g1InspectIdleTimer = setTimeout(() => {
+    g1InspectIdleTimer = null;
+    showInspectTargetGuide();
+  }, 8000);
+}
+
+// 场景3：点错累计 5 次 → 聚光灯引导高亮一个未点到的破绽
+function onInspectWrongClick() {
+  g1WrongClickCount += 1;
+  if (g1WrongClickCount >= 5) {
+    g1WrongClickCount = 0;
+    showInspectTargetGuide();
+  }
+}
+
+// 找出一个尚未点到的破绽，聚光灯高亮它；点亮点亮的区域后判定该破绽
+function showInspectTargetGuide() {
+  const s = store.state;
+  if (s.scriptPlaying || s.activeOverlay !== "inspector" || viewOnlyImage) return;
+  if (currentInspectImage !== monsterImg) return;
+  const pair = nextUnfoundFlaw("inspector", s.flaws.inspector);
+  if (!pair) return; // 破绽已全部找到
+  const [key, tip] = pair;
+  const target = document.querySelector(
+    `.flaw-hotspot[data-key="${key}"]`,
+  );
+  if (!target) return;
+  GuideTip.show(target, {
+    text: tip,
+    mode: "clickTarget",
+    pad: 14,
+    // 点击高亮目标后弹「发现破绽：xxx」带确定对话框，点确定后才画红框
+    confirmText: `发现破绽：${reviewText(HOTSPOTS[key].hint)}`,
+    onTargetClick: () => {
+      // 由引导点亮区域并点确定后：判定该破绽，不再重复弹确认框
+      revealInspector._skipConfirm = true;
+      revealInspector(key);
+    },
+    // 点「关闭」只关本次提示，8 秒后重新引导；连点 5 次的计数独立保留
+    onClose: resetInspectIdle,
+  });
 }
 
 // ----- 供剧情 v-html 内联 onclick 调用 -----
@@ -97,8 +344,6 @@ function renderApp() {
       <img src="${ASSETS.ICONS.plus_icon}" class="bottom-icon" alt="" />
     </div>
 
-    <div id="systemToast" class="system-hint-toast"><span id="toast-text"></span></div>
-
     ${hintButtonHtml()}
 
     <div id="inspector-overlay" class="inspector-overlay" style="display:none">
@@ -134,21 +379,23 @@ function renderApp() {
           </div>
           <input type="text" class="form-input" placeholder="邮寄地址" disabled />
           <input type="text" class="form-input" placeholder="收件人姓名" disabled />
-          <div class="danger-input-wrapper" data-action="reveal-taobao" data-key="password">
-            <input
-              type="text"
-              class="form-input danger-input"
-              placeholder="请输入银行卡号"
-              disabled
-            />
-          </div>
-          <div class="danger-input-wrapper" data-action="reveal-taobao" data-key="password">
-            <input
-              type="password"
-              class="form-input danger-input"
-              placeholder="请输入银行卡密码"
-              disabled
-            />
+          <div class="password-pair">
+            <div class="danger-input-wrapper" data-action="reveal-taobao" data-key="password">
+              <input
+                type="text"
+                class="form-input danger-input"
+                placeholder="请输入银行卡号"
+                disabled
+              />
+            </div>
+            <div class="danger-input-wrapper" data-action="reveal-taobao" data-key="password">
+              <input
+                type="password"
+                class="form-input danger-input"
+                placeholder="请输入银行卡密码"
+                disabled
+              />
+            </div>
           </div>
           <button class="fake-submit-btn">立即支付邮费并领取</button>
         </div>
@@ -201,11 +448,10 @@ function messageHtml(msg) {
   }
 
   const avatar = msg.avatar || meImg;
-  const imgLocked =
-    msg.type === "image" && store.state.triggeredImages.includes(msg.image);
+  // 图片始终可点击查看；「触发剧情后」的区分改在点击时判断，进入纯查看模式（只看图，不出红框/剧情）
   const content =
     msg.type === "image"
-      ? `<img src="${msg.image}" class="msg-image ${imgLocked ? "locked" : ""}" ${imgLocked ? "" : `data-image-src="${msg.image}"`} alt="" />`
+      ? `<img src="${msg.image}" class="msg-image" data-image-src="${msg.image}" alt="" />`
       : `<span>${msg.text}</span>`;
 
   if (!msg.isMe) {
@@ -265,13 +511,6 @@ function updateHeaderChatBottom() {
   });
   const gn = document.getElementById("groupName");
   if (gn) gn.textContent = store.state.groupName;
-}
-
-function updateToast() {
-  const toast = document.getElementById("systemToast");
-  const text = document.getElementById("toast-text");
-  if (toast) toast.classList.toggle("show", store.state.showToast);
-  if (text) text.textContent = store.state.toastText;
 }
 
 function updateDrawer() {
@@ -338,7 +577,7 @@ function updateResult() {
             <div class="fail-text">${r.text}</div>
             <div class="controls-group">
               <button class="ctrl-btn retry-fail-btn" data-action="replay">🔄 重新选择</button>
-              <button class="ctrl-btn home-fail-btn" data-action="home">⬅ 返回主页地图</button>
+              <button class="ctrl-btn home-fail-btn" data-action="home">⬅ 返回主页</button>
             </div>
           </div>
         </div>
@@ -357,7 +596,7 @@ function updateResult() {
             <div class="popup-divider"></div>
             <div class="controls-group">
               <button class="ctrl-btn card-btn" data-action="cards">🎴 查看知识卡片</button>
-              <button class="ctrl-btn retry-btn" data-action="home">⬅ 返回主页地图</button>
+              <button class="ctrl-btn retry-btn" data-action="home">⬅ 返回主页</button>
             </div>
           </div>
         </div>
@@ -376,6 +615,8 @@ function updateInspector() {
 
   document.getElementById("inspector-img").src = currentInspectImage;
 
+  // 回看模式（图片已触发过剧情）：仍渲染已找到的红框，供点击回看破绽说明；
+  // 未触发时同样渲染红框热区供找茬。非水怪图不渲染。
   const showHotspots = currentInspectImage === monsterImg;
   const wrap = document.getElementById("hotspot-wrap");
   const banner = document.getElementById("inspector-banner");
@@ -485,7 +726,6 @@ function syncUI() {
   renderMessages();
   updateDrawer();
   updateResult();
-  updateToast();
   updateInspector();
   updateTaobao();
   updateFacetime();
@@ -498,35 +738,102 @@ function startGame() {
   store.resetGame();
   store.playSound("click");
   store.playSound("bgm");
+  clearGuideTimers();
   store.state.activeOverlay = "none";
   store.state.currentLevel = 1;
   store.pushMessage({ type: "time", text: "刚刚" });
 
   const script = [...GAME_STORY.openingimage, ...GAME_STORY.openingtext];
   store.playScript(script, () => {
-    store.triggerHint("点击二大爷发的图片，放大看看吧~", 2000);
     store.state.flaws.inspector.isOpen = true;
+    scheduleChatImageGuide(); // 剧情发完 8 秒仍未点图 → 聚光灯引导
   });
+}
+
+// 各章节「正确操作之后」的剧情消息（从 story-handler 的正确分支提取，静态铺 history 用）
+const G1_CH1_RESULT = [
+  { sender: "我", image: ASSETS.IMAGES.signal_monster, type: "image", isMe: true, avatar: ASSETS.AVATARS.me },
+  { sender: "我", text: "二大爷，你看这张照片，桂林哪里有这么大座的雪山，广告牌的字缺胳膊少腿，不知所云，右下角还有AI生成字样，这是营销号用AI生成的图片，骗点击量的，别信。", isMe: true, avatar: ASSETS.AVATARS.me },
+  { sender: "二大爷", text: "😅 哎哟，现在这些公众号真缺德，我马上把它撤回来。", avatar: ASSETS.AVATARS.uncle },
+  { sender: "老爸", text: "AI生成的图片和真的一样，不细看都看不出来", avatar: ASSETS.AVATARS.father },
+  { sender: "大堂哥", text: "学到了学到了，以后遇到反常理的图片要仔细看看，免得被蒙住了！", avatar: ASSETS.AVATARS.one_cousin },
+];
+const G1_CH2_RESULT = [
+  { sender: "我", text: "三姑千万别填！你看这个网址后缀是.xyz，根本不是官方的。而且免费送东西还要索要银行卡密码，这是典型的诈骗，填了钱就没了！", isMe: true, avatar: ASSETS.AVATARS.me },
+  { sender: "三姑", text: "哎哟我的妈呀！😱我正找老花镜准备输密码呢，多亏了你啊，我马上删！", avatar: ASSETS.AVATARS.aunt },
+  { sender: "三表姐", text: "幸好我还没填！😰", avatar: ASSETS.AVATARS.three_cousin },
+  { sender: "四表哥", text: "这个倒计时也是假的？", avatar: ASSETS.AVATARS.four_cousin },
+  { sender: "我", text: "没错！骗子常利用“限时限量”制造紧张感，越催越要冷静，冷静下来很容易看出破绽！", isMe: true, avatar: ASSETS.AVATARS.me },
+];
+
+// 从指定章节开始：前面章节的剧情铺成聊天记录，目标章节正常游玩
+function startFromChapter(chapter) {
+  store.resetGame();
+  store.playSound("click");
+  store.playSound("bgm");
+  clearGuideTimers();
+  store.state.activeOverlay = "none";
+  store.pushMessage({ type: "time", text: "刚刚" });
+
+  if (chapter >= 2) {
+    // 第1章：引出剧情 + 正确结局
+    store.seedHistory(GAME_STORY.openingimage);
+    store.seedHistory(GAME_STORY.openingtext);
+    store.seedHistory(G1_CH1_RESULT);
+  }
+  if (chapter >= 3) {
+    // 第2章：引出剧情 + 正确结局
+    store.seedHistory(GAME_STORY.level2_opening);
+    store.seedHistory(G1_CH2_RESULT);
+  }
+
+  // 从目标章节开始正常交互
+  store.state.currentLevel = chapter;
+  if (chapter === 1) {
+    store.playScript([...GAME_STORY.openingimage, ...GAME_STORY.openingtext], () => {
+      store.state.flaws.inspector.isOpen = true;
+      scheduleChatImageGuide();
+    });
+  } else if (chapter === 2) {
+    store.playScript(GAME_STORY.level2_opening, () => {
+      store.state.flaws.taobao.isOpen = true;
+      scheduleChatLinkGuide("taobao");
+    });
+  } else if (chapter === 3) {
+    store.playScript(GAME_STORY.level3_opening, () => {
+      store.state.flaws.facetime.isOpen = true;
+      scheduleChatLinkGuide("facetime");
+    });
+  }
 }
 
 function handleImageClick(src) {
   currentInspectImage = src;
   // 每次打开图片核查页，重置上一张图的捏合缩放状态
   if (window.PinchZoom) window.PinchZoom.reset();
+  // 图片若已触发过剧情（破绽找齐），再次点击只当普通大图查看：无红框、无剧情
+  viewOnlyImage = store.state.triggeredImages.includes(src);
   store.state.activeOverlay = "inspector";
+  // 玩家已点图：取消群聊引导计时，进入找茬页后重启 8 秒无操作计时
+  if (g1ChatGuideTimer) {
+    clearTimeout(g1ChatGuideTimer);
+    g1ChatGuideTimer = null;
+  }
+  if (typeof GuideTip !== "undefined") GuideTip.hide();
 
   const f = store.state.flaws.inspector;
   // 水怪图：警示语写在顶部横幅，不再弹绿色气泡
   store.state.inspectorFeedbackActive = false;
   if (currentInspectImage === monsterImg) {
     store.state.inspectorBanner =
-      f.isOpen && !(f.mountain && f.billboard && f.ai)
+      !viewOnlyImage && f.isOpen && !(f.mountain && f.billboard && f.ai)
         ? "⚠️ 这张图片怎么怪怪的？请找出3个不合理的地方！"
         : "";
   } else {
     store.state.inspectorBanner = "";
   }
   store.notify();
+  if (!viewOnlyImage && currentInspectImage === monsterImg) resetInspectIdle();
 }
 
 function handleLinkClick(type) {
@@ -535,31 +842,24 @@ function handleLinkClick(type) {
   store.playSound("click");
   if (type === "taobao") {
     store.state.activeOverlay = "taobao";
-    const f = store.state.flaws.taobao;
-    if (f.isOpen && !(f.url && f.countdown && f.password)) {
-      store.setGameTimeout(() => {
-        store.triggerHint("⚠️ 请在网页中找处3处诈骗破绽。", 2000);
-      }, 300);
-    }
   } else if (type === "facetime") {
     store.state.activeOverlay = "facetime";
-    const f = store.state.flaws.facetime;
-    if (f.isOpen && !(f.channel && f.transfer && f.screenshare)) {
-      store.setGameTimeout(() => {
-        store.triggerHint("⚠️ 请在界面中找出3处诈骗破绽！", 2000);
-      }, 300);
-    }
   }
   store.notify();
+  // 进入网页/视频会议核查页后，未找齐时启动 8 秒无操作聚光灯引导
+  g1TaobaoGuide.clear();
+  g1FacetimeGuide.clear();
+  if (type === "taobao" && store.state.flaws.taobao.isOpen && !g1SceneAllFound("taobao")) {
+    g1TaobaoGuide.resetIdle();
+  } else if (type === "facetime" && store.state.flaws.facetime.isOpen && !g1SceneAllFound("facetime")) {
+    g1FacetimeGuide.resetIdle();
+  }
 }
 
 function handleLevelCompleted(level) {
   const levelData = LEVEL_QUESTIONS[level];
   if (!levelData) return;
 
-  if (levelData.hint) {
-    store.triggerHint(levelData.hint, 1500);
-  }
   store.setGameTimeout(() => {
     drawerConfig = { title: levelData.drawerTitle, options: levelData.options };
     store.state.showDrawer = true;
@@ -593,35 +893,90 @@ function handleResultAction(action) {
   } else if (action === "cards") {
     leaveGame();
     store.state.activeOverlay = "none";
-    window.location.href = "cards.html?game=game1";
+    window.location.replace("cards.html?game=game1");
   }
 }
 
 // 离开本局游戏：停掉正在播放的剧情定时器与背景音乐
 function leaveGame() {
+  clearGuideTimers();
   store.clearAllTimers();
   store.stopAllAudio();
 }
 
-// 返回主页地图（左上角返回键 / 结算弹窗的返回按钮共用）
-function goHome() {
+// 返回对应关卡详情页（游戏内左上角返回键）
+function goDetail() {
   leaveGame();
-  window.location.href = "index.html";
+  window.location.replace("level.html?game=game1");
 }
 
+// 返回主页（结算弹窗的返回按钮）
+function goHome() {
+  leaveGame();
+  window.location.replace("index.html");
+}
+
+// 场景2：点中破绽红框范围时，先弹聚光灯引导（带「确定」按钮），点确定后才真正画红框
+let pendingRevealKey = null;
 function revealInspector(key) {
   const f = store.state.flaws.inspector;
   if (!f.isOpen) return;
-  store.playSound("click");
 
-  // 已找到的破绽：再次点击时只在横幅重新显示提示，方便回头再看一遍
+  // 已找到的破绽（红框）：无论是否回看、剧情是否触发，再次点击都弹聚光灯说明框，
+  // 方便随时回看破绽；不再局限于回看模式。
   if (f[key]) {
+    store.playSound("click");
+    if (g1InspectIdleTimer) {
+      clearTimeout(g1InspectIdleTimer);
+      g1InspectIdleTimer = null;
+    }
+    const target = document.querySelector(`.flaw-hotspot[data-key="${key}"]`);
+    if (target && typeof GuideTip !== "undefined") {
+      GuideTip.showReview(target, `发现破绽：${reviewText(HOTSPOTS[key].hint)}`, () => {
+        if (!viewOnlyImage) resetInspectIdle();
+      });
+      return;
+    }
     store.state.inspectorFeedbackActive = true;
     store.state.inspectorBanner = HOTSPOTS[key].hint;
     store.notify();
     return;
   }
 
+  // 本次点击算作有效点击，重启 8 秒无操作计时
+  resetInspectIdle();
+
+  // 优化：由场景3引导点亮区域触发时，guideShown 为 true，直接判定不再重复弹确认
+  const fromGuide = revealInspector._skipConfirm === true;
+  revealInspector._skipConfirm = false;
+
+  const target = document.querySelector(`.flaw-hotspot[data-key="${key}"]`);
+  if (!fromGuide && target && typeof GuideTip !== "undefined") {
+    // 带「确定」的对话框出现时，清掉无操作计时，避免 8 秒后再弹无确定的聚光灯提示
+    if (g1InspectIdleTimer) clearTimeout(g1InspectIdleTimer);
+    g1InspectIdleTimer = null;
+    pendingRevealKey = key;
+    store.playSound("click");
+    GuideTip.show(target, {
+      text: `发现破绽：${reviewText(HOTSPOTS[key].hint) || "这里有问题"}`,
+      mode: "confirm",
+      pad: 14,
+      onConfirm: () => {
+        const k = pendingRevealKey;
+        pendingRevealKey = null;
+        if (k) doRevealInspector(k);
+      },
+    });
+    return;
+  }
+  doRevealInspector(key);
+}
+
+// 真正执行「找到破绽」：画红框、更新横幅、判定通关
+function doRevealInspector(key) {
+  const f = store.state.flaws.inspector;
+  if (!f.isOpen || f[key]) return;
+  store.playSound("click");
   f[key] = true;
   // 点击破绽的反馈替换顶部横幅文字，不再弹绿色气泡
   store.state.inspectorFeedbackActive = true;
@@ -633,58 +988,58 @@ function revealInspector(key) {
     if (!store.state.triggeredImages.includes(monsterImg)) {
       store.state.triggeredImages.push(monsterImg);
     }
+    if (g1InspectIdleTimer) {
+      clearTimeout(g1InspectIdleTimer);
+      g1InspectIdleTimer = null;
+    }
+    if (typeof GuideTip !== "undefined") GuideTip.hide();
     store.setGameTimeout(() => {
       store.state.activeOverlay = "none";
       handleLevelCompleted(1);
     }, 2500);
   }
   store.notify();
+  // 点确定后若还没找齐，重新数 8 秒无操作计时
+  if (foundCount < 3) resetInspectIdle();
 }
 
-function revealTaobao(key) {
+// 真正判定某场景的破绽：标记、提示、找齐后推进剧情（跳过确认框的那一步）
+function doRevealG1Scene(scene, key) {
+  const def = G1_SCENE_FLAWS[scene];
+  const f = store.state.flaws[scene];
+  if (!f.isOpen || f[key]) return;
+  store.playSound("click");
+  f[key] = true;
+
+  const foundCount = def.keys.filter((k) => f[k]).length;
+  if (foundCount === def.keys.length) {
+    store.setGameTimeout(() => {
+      store.state.activeOverlay = "none";
+      handleLevelCompleted(def.level);
+    }, 2500);
+  }
+  store.notify();
+  // 未找齐：点确定后重新数 8 秒无操作计时
+  if (foundCount < def.keys.length) g1SceneGuide(scene).resetIdle();
+}
+
+function revealTaobao(key, targetEl) {
   const f = store.state.flaws.taobao;
-  if (!f.isOpen || f[key]) return;
-  store.playSound("click");
-  f[key] = true;
-
-  const hints = {
-    url: "✅ 找到破绽：正规官方网站绝不会包含 free、xyz 等奇怪后缀！",
-    countdown: "✅ 找到破绽：利用虚假倒计时制造焦虑，逼迫受害者失去理智。",
-    password: "✅ 找到破绽：正规平台绝不会在网页直接索要银行卡账号和密码！",
-  };
-  store.triggerHint(hints[key], 1500);
-
-  const foundCount = ["url", "countdown", "password"].filter((k) => f[k]).length;
-  if (foundCount === 3) {
-    store.setGameTimeout(() => {
-      store.state.activeOverlay = "none";
-      handleLevelCompleted(2);
-    }, 2500);
-  }
-  store.notify();
+  if (!f.isOpen) return;
+  // 银行卡号/密码是同一个破绽：无论点哪一行，都用共同容器框选（两行一起高亮）
+  const target =
+    key === "password"
+      ? document.querySelector(".password-pair") || targetEl
+      : targetEl || document.querySelector(G1_SCENE_FLAWS.taobao.selector(key));
+  if (g1TaobaoGuide.handleReveal(key, target)) return;
 }
 
-function revealFacetime(key) {
+function revealFacetime(key, targetEl) {
   const f = store.state.flaws.facetime;
-  if (!f.isOpen || f[key]) return;
-  store.playSound("click");
-  f[key] = true;
-
-  const hints = {
-    channel: "✅ 找到破绽：官方客服绝不会使用外部会议软件或视频电话联系你！",
-    transfer: "✅ 找到破绽：官方没有所谓的安全账户，要求转账验资100%是诈骗！",
-    screenshare: "✅ 找到破绽：一旦开启屏幕共享，你的密码和验证码将对骗子完全透明！",
-  };
-  store.triggerHint(hints[key], 1500);
-
-  const foundCount = ["channel", "transfer", "screenshare"].filter((k) => f[k]).length;
-  if (foundCount === 3) {
-    store.setGameTimeout(() => {
-      store.state.activeOverlay = "none";
-      handleLevelCompleted(3);
-    }, 2500);
-  }
-  store.notify();
+  if (!f.isOpen) return;
+  const target =
+    targetEl || document.querySelector(G1_SCENE_FLAWS.facetime.selector(key));
+  if (g1FacetimeGuide.handleReveal(key, target)) return;
 }
 
 function closeFacetime() {
@@ -709,27 +1064,65 @@ app.addEventListener("click", (e) => {
   }
 
   const actionable = e.target.closest("[data-action]");
-  if (!actionable) return;
+  if (!actionable) {
+    const ov = store.state.activeOverlay;
+    // 聊天界面（关卡1图片 / 关卡2、3链接）：点到非目标区域累计点击，
+    // 满 5 次或 5 秒未点击才触发聚光灯引导；每次点击都重置 5 秒计时。
+    // 图片点击已在上面 return（属正确操作），这里只处理点空白/气泡等。
+    // 链接是内联 onclick 打开的，点击后会跳到核查页（ov 已切换），不会走到这里。
+    if (ov === "none" && !store.state.scriptPlaying) {
+      onChatWrongClick();
+    }
+    // 找茬页：点到图片/图框但没点中破绽热区 → 累计一次错误点击
+    else if (
+      ov === "inspector" &&
+      !viewOnlyImage &&
+      currentInspectImage === monsterImg &&
+      store.state.flaws.inspector.isOpen &&
+      e.target.closest(".inspector-img-box")
+    ) {
+      onInspectWrongClick();
+      resetInspectIdle();
+    }
+    // 淘宝/视频会议页：点到页面非破绽区域累计错误点击，满 5 次高亮一个未找到的破绽
+    else if (
+      (ov === "taobao" || ov === "facetime") &&
+      !store.state.scriptPlaying &&
+      e.target.closest(ov === "taobao" ? "#taobao-overlay" : "#facetime-overlay")
+    ) {
+      const guide = ov === "taobao" ? g1TaobaoGuide : g1FacetimeGuide;
+      guide.bumpWrong();
+      guide.resetIdle();
+    }
+    return;
+  }
 
   const action = actionable.dataset.action;
 
   if (action === "back") {
-    goHome();
+    goDetail();
   } else if (action === "inspector-close") {
+    if (g1InspectIdleTimer) {
+      clearTimeout(g1InspectIdleTimer);
+      g1InspectIdleTimer = null;
+    }
+    if (typeof GuideTip !== "undefined") GuideTip.hide();
     store.state.activeOverlay = "none";
     store.notify();
   } else if (action === "taobao-close") {
     store.playSound("click");
+    g1TaobaoGuide.clear();
     store.state.activeOverlay = "none";
     store.notify();
   } else if (action === "facetime-close") {
+    g1FacetimeGuide.clear();
     closeFacetime();
   } else if (action === "reveal-inspector") {
     revealInspector(actionable.dataset.key);
   } else if (action === "reveal-taobao") {
-    revealTaobao(actionable.dataset.key);
+    revealTaobao(actionable.dataset.key, actionable);
   } else if (action === "reveal-facetime") {
-    revealFacetime(actionable.dataset.key);
+    revealFacetime(actionable.dataset.key, actionable);
   } else if (action === "choice") {
     store.playSound("click");
     store.state.showDrawer = false;
@@ -741,60 +1134,22 @@ app.addEventListener("click", (e) => {
 });
 
 // ============================================================
-// 悬浮提示按钮：根据当前关卡给出上下文提示
-// ============================================================
-function hintLogic() {
-  store.playSound("click");
-  const s = store.state;
-  // 剧情正在自动播放时不剧透后续操作，先引导玩家看完聊天
-  if (s.scriptPlaying) {
-    store.triggerHint("💡 提示：先看看大家在聊什么~", 2500);
-    return;
-  }
-  const f = s.flaws;
-  if (s.activeOverlay === "inspector") {
-    const tip = nextUnfoundFlawHint("inspector", f.inspector);
-    store.triggerHint(
-      `💡 提示：${tip || "破绽都找到啦，接下来回答群里的问题~"}`,
-      tip ? 3000 : 2500,
-    );
-  } else if (s.activeOverlay === "taobao") {
-    const tip = nextUnfoundFlawHint("taobao", f.taobao);
-    store.triggerHint(
-      `💡 提示：${tip || "破绽找齐了，回复三姑劝她别填~"}`,
-      tip ? 3000 : 2500,
-    );
-  } else if (s.activeOverlay === "facetime") {
-    const tip = nextUnfoundFlawHint("facetime", f.facetime);
-    store.triggerHint(
-      `💡 提示：${tip || "破绽找齐了，快回复制止老爸~"}`,
-      tip ? 3000 : 2500,
-    );
-  } else if (s.showDrawer) {
-    store.triggerHint("💡 提示：结合刚才找到的破绽，选出正确的回复~", 2500);
-  } else if (s.currentLevel === 1) {
-    store.triggerHint("💡 提示：点击二大爷发的图片，放大看看吧~", 2500);
-  } else if (s.currentLevel === 2) {
-    store.triggerHint("💡 提示：点击三姑发的购物链接，进去找找破绽~", 2500);
-  } else if (s.currentLevel === 3) {
-    store.triggerHint("💡 提示：点击老爸收到的视频通话邀请~", 2500);
-  } else {
-    store.triggerHint("💡 提示：先看看群里的聊天内容吧~", 2500);
-  }
-}
-
-// ============================================================
 // 启动
 // ============================================================
 renderApp();
-bindHintDrag(hintLogic);
 store.subscribe(syncUI);
 syncUI();
 
 const fromHome = sessionStorage.getItem("fromHome");
 if (!fromHome) {
-  window.location.href = "index.html";
+  window.location.replace("index.html");
 } else {
   sessionStorage.removeItem("fromHome");
-  startGame();
+  const startChapter = Number(sessionStorage.getItem("startChapter"));
+  sessionStorage.removeItem("startChapter");
+  if (startChapter >= 1 && startChapter <= 3) {
+    startFromChapter(startChapter);
+  } else {
+    startGame();
+  }
 }

@@ -208,8 +208,6 @@ function createStore() {
     showActionSheet: false,
     isShaking: false,
     showEndScreen: false,
-    toastMsg: "",
-    toastBgColor: "#07c160",
     foundFlawsL1: [],
     foundFlawsL3: [],
     gameResult: null,
@@ -281,7 +279,6 @@ function createStore() {
     state.showActionSheet = false;
     state.isShaking = false;
     state.showEndScreen = false;
-    state.toastMsg = "";
     state.foundFlawsL1 = [];
     state.foundFlawsL3 = [];
     state.gameResult = null;
@@ -410,29 +407,10 @@ function createStore() {
     notify();
   };
 
-  const showToast = (text, isDanger = false) => {
-    // 没有文案就不弹气泡（例如删掉了某条提示内容却仍调用），避免出现空的绿色气泡
-    if (text === undefined || text === null || String(text).trim() === "") {
-      state.toastMsg = "";
-      notify();
-      return;
-    }
-    state.toastMsg = text;
-    state.toastBgColor = isDanger ? "#ff4d4f" : "#07c160";
-    setGameTimeout(() => {
-      if (state.toastMsg === text) {
-        state.toastMsg = "";
-        notify();
-      }
-    }, 2000);
-    notify();
-  };
-
   const triggerL1Debunk = (type) => {
     if (!state.foundFlawsL1.includes(type)) {
       state.foundFlawsL1.push(type);
     }
-    showToast(DEBUNK_MESSAGES[type] || "发现破绽！");
     if (state.foundFlawsL1.length === 3) {
       setGameTimeout(() => {
         returnToDialogue();
@@ -450,7 +428,6 @@ function createStore() {
       state.isShaking = false;
       notify();
     }, 500);
-    showToast("🚨 这是在修改妈妈的支付密码！", true);
     setGameTimeout(() => {
       state.showSmsPopup = false;
       notify();
@@ -465,13 +442,7 @@ function createStore() {
   const triggerL3Debunk = (type) => {
     if (state.gameLevel < 3 || state.foundFlawsL3.includes(type)) return;
     state.foundFlawsL3.push(type);
-    if (type === "moments") showToast("朋友圈只有广告，没有生活痕迹！");
-    if (type === "add")
-      showToast(
-        "竟然还要添加到通讯录？真正的张大姐明明就是妈妈的好友！这是骗子无疑！",
-      );
     if (type === "real") {
-      showToast("这才是真正的张大姐！");
       state.activePhonePage = "real-profile";
     }
     // 找齐关键破绽即可通关，不依赖发现顺序，也不依赖已删除的 info 破绽。
@@ -506,7 +477,6 @@ function createStore() {
     nextLine,
     togglePhone,
     returnToDialogue,
-    showToast,
     triggerL1Debunk,
     catchSMSFlaw,
     triggerL3Debunk,

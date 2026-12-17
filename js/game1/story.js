@@ -43,7 +43,7 @@ const GAME_STORY = {
   level2_opening: [
     {
       sender: "三姑",
-      text: "哎呀别管什么水怪了，快快快！波登登羽绒服厂家搞内部清仓，点击链接免费领一件！还剩最后几百件了，大家快抢：<br><a href='javascript:void(0)' onclick='openTaobao()' style='color: #07c160; word-break: break-all;'>www.taoobaoo-vip-free.xyz</a>",
+      text: "哎呀别管什么水怪了，快快快！波登登羽绒服厂家搞内部清仓，点击链接免费领一件！还剩最后几百件了，大家快抢：<br><a href='javascript:void(0)' onclick='openTaobao()' class='chat-link-taobao' style='color: #07c160; word-break: break-all;'>www.taoobaoo-vip-free.xyz</a>",
       avatar: "aunt",
       delay: 1500,
     },
@@ -75,7 +75,7 @@ const GAME_STORY = {
     },
     {
       sender: "老爸",
-      text: "她给我发了个链接，让我进去后打开屏幕共享，方便指导我操作。我正在弄呢，你们帮我看看这操作对不对？<br><br><a href='javascript:void(0)' onclick='openFaceTime()' style='color: #07c160; word-break: break-all; font-weight: bold;'>📞 点击加入客服视频会议</a>",
+      text: "她给我发了个链接，让我进去后打开屏幕共享，方便指导我操作。我正在弄呢，你们帮我看看这操作对不对？<br><br><a href='javascript:void(0)' onclick='openFaceTime()' class='chat-link-facetime' style='color: #07c160; word-break: break-all; font-weight: bold;'>📞 点击加入客服视频会议</a>",
       avatar: "father",
       delay: 4500,
     },

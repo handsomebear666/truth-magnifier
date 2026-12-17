@@ -7,8 +7,40 @@ const app = document.getElementById("game3-app");
 
 // 推文中可点击的关键词总数：需全部点完才会出现“伪科学缝合怪”引导气泡
 const articleWordsTotal = Object.keys(GAME_STORY.article.words).length;
-// 最后一个关键词点完后的引导气泡定时器（进入公众号详情页时需取消）
-let articleHintTimer = null;
+// ---- 推文可疑词聚光灯找茬控制器（水怪关卡同款「8秒提示+确认框+回看」）----
+// 短提示取自 tip 的前半句，确认说明用完整 tip
+function g3ArticleShortHint(tip) {
+  const s = String(tip || "").replace(/^✅\s*/, "");
+  return s.length > 16 ? s.slice(0, 16) + "…" : s;
+}
+let g3ArticleGuide = null;
+function initG3ArticleGuide() {
+  const wordIds = Object.keys(GAME_STORY.article.words);
+  g3ArticleGuide = GuideTip.createFlawGuide({
+    isActive: () => store.state.overlay === "article" && store.state.level === 1,
+    isViewOnly: () => store.state.level > 1,
+    getUnfound: () =>
+      wordIds
+        .filter((id) => !store.state.articleWords.includes(id))
+        .map((id) => {
+          const tip = GAME_STORY.article.words[id].tip;
+          return {
+            key: id,
+            hint: g3ArticleShortHint(tip),
+            detail: tip,
+            el: document.querySelector(`.article-word[data-word="${id}"]`),
+          };
+        })
+        .filter((x) => x.el),
+    isFound: (id) => store.state.articleWords.includes(id),
+    reviewText: (id) => String(GAME_STORY.article.words[id].tip || "").replace(/^✅\s*/, ""),
+    doReveal: (id) => {
+      // 走与原点击一致的判定逻辑，但跳过确认（复用 clickArticleWord 的 core）
+      revealArticleWordCore(id);
+      g3ArticleGuide.resetIdle();
+    },
+  });
+}
 
 // ============================================================
 // 骨架渲染
@@ -42,7 +74,6 @@ function renderApp() {
           <img src="${ASSETS.ICONS.plus_icon}" class="bottom-icon" alt="" />
         </div>
 
-        <div id="systemToast" class="system-hint-toast"><span id="toast-text"></span></div>
         ${hintButtonHtml()}
       </div>
     </div>
@@ -372,7 +403,7 @@ function certificateHtml() {
           ${cert.subtitle ? `<div class="cert-subtitle">${cert.subtitle}</div>` : ""}
           <div class="controls-group">
             <button class="ctrl-btn card-btn" data-action="cert-cards">🎴 查看知识卡片</button>
-            <button class="ctrl-btn retry-btn" data-action="cert-home">⬅ 返回主页地图</button>
+            <button class="ctrl-btn retry-btn" data-action="cert-home">⬅ 返回主页</button>
           </div>
         </div>
       </div>
@@ -393,7 +424,7 @@ function failPageHtml() {
           <div class="fail-text">${store.state.failText}</div>
           <div class="controls-group">
             <button class="ctrl-btn retry-fail-btn" data-action="retry-fail">🔄 重新选择</button>
-            <button class="ctrl-btn home-fail-btn" data-action="home">⬅ 返回主页地图</button>
+            <button class="ctrl-btn home-fail-btn" data-action="home">⬅ 返回主页</button>
           </div>
         </div>
       </div>
@@ -621,23 +652,6 @@ function updateHintButton() {
   btn.style.display = resultScreen ? "none" : "";
 }
 
-function updateToast() {
-  const toast = document.getElementById("systemToast");
-  const text = document.getElementById("toast-text");
-  if (toast) {
-    toast.classList.toggle("show", store.state.showToast);
-    // 任意选项面板打开时气泡都移到顶部，避免遮挡下方选项
-    // 覆盖：单选题(quiz)、多选题(multiQuiz)、开场分支选项抽屉(choice)
-    toast.classList.toggle(
-      "toast-top",
-      store.state.quiz.show ||
-        store.state.multiQuiz.show ||
-        store.state.choice.show,
-    );
-  }
-  if (text) text.textContent = store.state.toastText;
-}
-
 // ============================================================
 // 界面同步
 // ============================================================
@@ -650,7 +664,6 @@ function syncUI() {
   updateQuiz();
   updateMultiQuiz();
   updatePage();
-  updateToast();
   updateHintButton();
 }
 
@@ -669,6 +682,40 @@ function startGame() {
     const c = GAME_STORY.openingChoice;
     store.showChoice(c.title, c.options);
   });
+}
+
+// 从指定章节开始：前面章节的引出剧情 + 正确结局剧情铺成聊天记录，目标章节正常游玩
+function startFromChapter(chapter) {
+  store.resetGame();
+  store.tryPlayBGM();
+  renderedIds = [];
+  store.playSound("click");
+  store.pushMessage({ type: "time", text: "刚刚" });
+
+  if (chapter >= 2) {
+    // 第1章：引出剧情（开场 + 正确分支）+ 正确结局
+    store.seedHistory(GAME_STORY.opening);
+    store.seedHistory(GAME_STORY.openingWait);
+    store.seedHistory(GAME_STORY.level1BadgeChat);
+  }
+  if (chapter >= 3) {
+    // 第2章：引出剧情 + 正确结局（对比图揭穿 → 多选核查 → 收尾）
+    store.seedHistory(GAME_STORY.level2Opening);
+    store.seedHistory(GAME_STORY.level2AfterDuibi);
+    store.seedHistory(GAME_STORY.level2MultiCorrect);
+    store.seedHistory(GAME_STORY.level2End);
+  }
+
+  // 从目标章节正常开始
+  if (chapter === 1) {
+    store.playScript(GAME_STORY.opening, () => {
+      store.showChoice(GAME_STORY.openingChoice.title, GAME_STORY.openingChoice.options);
+    });
+  } else if (chapter === 2) {
+    startLevel2();
+  } else if (chapter === 3) {
+    startLevel3();
+  }
 }
 
 // ----- 开场分支：买 / 再看看 -----
@@ -692,48 +739,50 @@ function handleOpeningChoice(value) {
 // ----- 环节一：文章分词 + 主体大起底 -----
 function startLevel1() {
   store.state.level = 1;
-  store.triggerHint("点击刘姨转发的推文，一起看看这篇文章吧~", 4500);
 }
 
 function openArticle() {
-  if (store.state.level !== 1) return; // 只有环节一可进入推文：开场未结束、或已答完主体题进入后续环节时均不可点
+  // 开场剧情播放期间不允许提前打开推文（防止跳剧透）；剧情触发后（level>1）允许打开回看
+  if (store.state.level === 0 || store.state.scriptPlaying) return;
   store.playSound("click");
   store.openOverlay("article");
+  // 剧情触发后的回看模式：可疑词已全部圈出，不再弹找茬引导
   if (store.state.articleWords.length < articleWordsTotal) {
-    store.triggerHint("点一点文中“听起来很高级、完全看不懂”的词，把它们圈出来！", 4500);
+    // 页面渲染完成后启动 8 秒无操作聚光灯引导
+    requestAnimationFrame(() => {
+      if (g3ArticleGuide) g3ArticleGuide.resetIdle();
+    });
   }
 }
 
-function clickArticleWord(id) {
+// 真正判定一个可疑词：圈出、提示、全部圈出后给常驻引导（跳过确认框的那一步）
+function revealArticleWordCore(id) {
   const def = GAME_STORY.article.words[id];
   if (!def) return;
-
-  // 关键词已全部圈出：气泡为常驻引导，再点词不再覆盖它
-  if (store.state.articleWords.length >= articleWordsTotal) return;
-
   store.playSound("click");
-  store.triggerHint(def.tip, 2800);
   if (!store.state.articleWords.includes(id)) {
     store.state.articleWords.push(id);
-    if (store.state.articleWords.length >= articleWordsTotal) {
-      articleHintTimer = store.setGameTimeout(() => {
-        articleHintTimer = null;
-        // duration 传 0 表示常驻，直到进入公众号详情页才消失
-        store.triggerHint(GAME_STORY.article.allDoneHint, 0);
-      }, 2900);
-    }
   }
   store.notify();
 }
 
+function clickArticleWord(id, targetEl) {
+  const def = GAME_STORY.article.words[id];
+  if (!def) return;
+
+  const target =
+    targetEl || document.querySelector(`.article-word[data-word="${id}"]`);
+
+  // 聚光灯接管：回看→说明框；未找到→确认框；返回 false 走普通流程
+  if (g3ArticleGuide && g3ArticleGuide.handleReveal(id, target)) return;
+
+  // 关键词已全部圈出但剧情未触发（尚未进公众号答题）：气泡为常驻引导，再点词不再覆盖
+  if (store.state.articleWords.length >= articleWordsTotal) return;
+  revealArticleWordCore(id);
+}
+
 function openOa() {
   store.playSound("click");
-  // 进入公众号详情页：取消尚未弹出的引导气泡并关闭常驻气泡
-  if (articleHintTimer) {
-    clearTimeout(articleHintTimer);
-    articleHintTimer = null;
-  }
-  store.clearHint();
   store.state.oaSub = "profile";
   store.openOverlay("oa");
 }
@@ -746,10 +795,8 @@ function handleQuizNext(id = store.state.quiz.id) {
   if (id === "L1_subject") {
     onLevel1Passed();
   } else if (id === "L3_platform") {
-    // 答对：播查专利剧情（含专利截图），再提示玩家去点截图里的红框
-    store.playScript(GAME_STORY.level3Correct, () => {
-      store.triggerHint(GAME_STORY.level3HotspotHint, 3200);
-    });
+    // 答对：播查专利剧情（含专利截图），聚光灯会引导玩家去点截图里的红框
+    store.playScript(GAME_STORY.level3Correct);
   } else if (id === "L3_type") {
     // 答对“专利类型”后立刻进入题目二（外观设计专利是什么意思）
     store.showQuiz("L3_what");
@@ -785,10 +832,6 @@ function handleQuizOption(value) {
     return;
   }
 
-  // 其余题答错：用底部气泡提示，几秒后自动消失，不在选项下方内联显示
-  if (wrongHint) {
-    store.triggerHint(wrongHint, 2800);
-  }
 }
 
 // 多选题：选齐所有正确项后立即收起面板并继续剧情，不再显示“继续”按钮
@@ -842,9 +885,7 @@ let patentTriggered = false;
 function startLevel2() {
   store.state.level = 2;
   level2Stage = "duibi";
-  store.playScript(GAME_STORY.level2Opening, () => {
-    store.triggerHint(GAME_STORY.level2Hints.duibi, 3600);
-  });
+  store.playScript(GAME_STORY.level2Opening);
 }
 
 // 点击群里图片：根据当前阶段与图片的 hotspot 标记作出响应
@@ -854,12 +895,10 @@ function handleLevel2Image(key) {
     store.playSound("click");
     store.activateHotspot("duibi");
     store.openOverlay("photo", ASSETS.IMAGES.duibi, "");
-    store.clearHint();
     return;
   }
   if (key === "zhuanjia" && level2Stage === "zhuanjia") {
     store.playSound("click");
-    store.clearHint();
     store.showMultiQuiz(GAME_STORY.level2Multi);
     return;
   }
@@ -915,10 +954,8 @@ function onHotspotHit() {
       // 第一次点中红框即锁定群聊里的血压图：之后不能再点击放大，也不会再触发剧情
       level2Stage = "zhuanjia";
       lockDuibiMessageImage();
-      // 对比图点中：播“只是图、血压是文字打上去”的剧情，再引导点专家图
-      store.playScript(GAME_STORY.level2AfterDuibi, () => {
-        store.triggerHint(GAME_STORY.level2Hints.zhuanjia, 3600);
-      });
+      // 对比图点中：播“只是图、血压是文字打上去”的剧情，聚光灯会引导点专家图
+      store.playScript(GAME_STORY.level2AfterDuibi);
     } else if (key === "zhuanli") {
       // 专利截图点中：先锁定群聊里的专利图（之后不能再点击放大/重复触发），再弹“专利类型”题
       patentTriggered = true;
@@ -955,7 +992,6 @@ function handlePatentImage() {
   store.playSound("click");
   store.activateHotspot("zhuanli");
   store.openOverlay("photo", ASSETS.IMAGES.patent, "");
-  store.clearHint();
 }
 
 // ----- 通关：弹出证书，礼花音效 + 礼花动画一起放 -----
@@ -976,14 +1012,20 @@ function leaveGame() {
   store.stopAllAudio();
 }
 
+// 返回对应关卡详情页（游戏内左上角返回键）
+function goDetail() {
+  leaveGame();
+  window.location.replace("level.html?game=game3");
+}
+
 function goHome() {
   leaveGame();
-  window.location.href = "index.html";
+  window.location.replace("index.html");
 }
 
 function goCards() {
   leaveGame();
-  window.location.href = "cards.html?game=game3";
+  window.location.replace("cards.html?game=game3");
 }
 
 // ============================================================
@@ -1010,13 +1052,13 @@ app.addEventListener("click", (e) => {
 
   switch (action) {
     case "back":
-      goHome();
+      goDetail();
       break;
     case "open-article":
       openArticle();
       break;
     case "article-word":
-      clickArticleWord(target.dataset.word);
+      clickArticleWord(target.dataset.word, target);
       break;
     case "open-oa":
       openOa();
@@ -1036,13 +1078,22 @@ app.addEventListener("click", (e) => {
       store.state.oaNameExpanded = !store.state.oaNameExpanded;
       store.notify();
       break;
-    case "to-quiz":
+    case "to-quiz": {
       store.playSound("click");
+      // 剧情已触发（level>1）的回看：点公众号破绽行只弹聚光灯说明，不再进答题
+      if (store.state.level > 1 && typeof GuideTip !== "undefined") {
+        const quizDef = (GAME_STORY.quizzes || {})[target.dataset.quiz];
+        const text = quizDef && quizDef.explain ? quizDef.explain : "这里是公众号的关键破绽";
+        GuideTip.showReview(target, `发现破绽：${text}`);
+        break;
+      }
       store.closeOverlay();
       store.showQuiz(target.dataset.quiz);
       break;
+    }
     case "close-page":
       store.playSound("click");
+      if (g3ArticleGuide) g3ArticleGuide.clear();
       store.deactivateHotspot();
       store.closeOverlay();
       break;
@@ -1057,7 +1108,23 @@ app.addEventListener("click", (e) => {
       handlePatentImage();
       break;
     case "hotspot-zone":
-      onHotspotHit();
+      // 点中可疑区域先弹「发现破绽」确认框，点确定后才判定并推进剧情
+      if (typeof GuideTip !== "undefined" && target) {
+        store.playSound("click");
+        const hk = store.state.hotspot.key;
+        const detail =
+          hk === "zhuanli"
+            ? "这里写的是“外观设计”，根本不是能治病的专利！"
+            : "所谓疗效对比图，血压数字是直接打上去的文字！";
+        GuideTip.show(target, {
+          text: `发现破绽：${detail}`,
+          mode: "confirm",
+          pad: 12,
+          onConfirm: () => onHotspotHit(),
+        });
+      } else {
+        onHotspotHit();
+      }
       break;
     case "multi-option":
       handleMultiOption(target.dataset.value);
@@ -1091,60 +1158,10 @@ app.addEventListener("click", (e) => {
 });
 
 // ============================================================
-// 悬浮提示按钮：根据当前环节给出上下文提示
-// ============================================================
-function hintLogic() {
-  store.playSound("click");
-  const s = store.state;
-  // 剧情正在自动播放时不剧透后续操作，先引导玩家看完聊天
-  if (s.scriptPlaying) {
-    store.triggerHint("💡 提示：先看看大家在聊什么~", 2500);
-    return;
-  }
-  if (s.level === 0) {
-    store.triggerHint("💡 提示：看看群里聊什么，先做出你的选择~", 2800);
-  } else if (s.level === 1) {
-    if (s.quiz.show) {
-      store.triggerHint(s.quiz.hint || s.quiz.wrongHint || "💡 提示：以个人身份注册的账号，不能直接当成认证的机构官方账号~", 2800);
-    } else if (s.overlay === "article") {
-      store.triggerHint(s.articleWords.length < articleWordsTotal
-        ? "💡 提示：点文中那些“听起来高级、看不懂”的词，把它们圈出来！"
-        : "💡 提示：可疑词都圈好啦，点击公众号名称进入公众号主页查主体吧~", 3000);
-    } else if (s.overlay === "oa") {
-      store.triggerHint(s.oaSub === "profile"
-        ? "💡 提示：看看这个公众号的“主体”是谁？点公众号名称部分进去看看~"
-        : "💡 提示：主体类型那栏写的是什么呢？", 3000);
-    } else {
-      store.triggerHint("💡 提示：点击刘姨转发的推文，一起看看这篇文章吧~", 2800);
-    }
-  } else if (s.level === 2) {
-    if (s.multiQuiz.show) {
-      store.triggerHint("💡 提示：哪些选项是真的能对专家信息进行判断的呢？", 3000);
-    } else if (s.overlay === "photo" && s.hotspot.active) {
-      store.triggerHint("💡 提示：点图片里标红的区域，找出关键破绽！", 3000);
-    } else if (level2Stage === "duibi") {
-      store.triggerHint("💡 提示：点击梅姨发的血压对比图，看看图里藏了什么~", 3000);
-    } else {
-      store.triggerHint("💡 提示：点击老周发的专家介绍图，看看有什么问题~", 3000);
-    }
-  } else if (s.level === 3) {
-    if (s.quiz.show) {
-      store.triggerHint(s.quiz.hint || s.quiz.wrongHint || "💡 提示：再想想，选出正确的答案~", 3000);
-    } else if (s.overlay === "photo" && s.hotspot.active) {
-      store.triggerHint("💡 提示：点专利截图里含“外观设计”的说明！", 3000);
-    } else {
-      store.triggerHint("💡 提示：点击老周发的专利截图，查查这个“专利”的真面目~", 3000);
-    }
-  } else {
-    store.triggerHint("💡 提示：已经通关啦，可以查看知识卡片或返回主页~", 2800);
-  }
-}
-
-// ============================================================
 // 启动
 // ============================================================
 renderApp();
-bindHintDrag(hintLogic);
+initG3ArticleGuide();
 store.subscribe(syncUI);
 syncUI();
 
@@ -1153,8 +1170,14 @@ window.addEventListener("pagehide", () => store.stopAllAudio());
 
 const fromHome = sessionStorage.getItem("fromHome");
 if (!fromHome) {
-  window.location.href = "index.html";
+  window.location.replace("index.html");
 } else {
   sessionStorage.removeItem("fromHome");
-  startGame();
+  const startChapter = Number(sessionStorage.getItem("startChapter"));
+  sessionStorage.removeItem("startChapter");
+  if (startChapter >= 1 && startChapter <= 3) {
+    startFromChapter(startChapter);
+  } else {
+    startGame();
+  }
 }

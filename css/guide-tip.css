@@ -1,0 +1,195 @@
+/* ============================================
+   通用「聚光灯手指引导提示」组件（game1~game4 共用）
+   变暗遮罩挖出高亮区 + 手指图呼吸 + 米白底绿边对话框（参考 game2 .dialogue-bubble）
+   ============================================ */
+.gtip-root {
+  position: fixed;
+  inset: 0;
+  z-index: 1000000;
+  display: none;
+}
+.gtip-root.show {
+  display: block;
+}
+.gtip-blocker {
+  position: absolute;
+  inset: 0;
+  /* 暗区拦截点击，避免误触到下面的游戏元素 */
+}
+
+.gtip-hole {
+  position: absolute;
+  box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.95);
+  border-radius: 14px;
+  /* 利用超大扩散阴影把高亮区以外全部压暗，洞内保持原样 */
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.62);
+  background: transparent;
+  pointer-events: auto;
+}
+.gtip-hole.tappable {
+  cursor: pointer;
+}
+/* 呼吸发光圈：只在高亮区边缘，避免推动全屏暗化阴影重绘 */
+.gtip-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.75);
+  animation: gtip-ring-breathe 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes gtip-ring-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+.gtip-hand {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  animation: gtip-hand-breathe 1.4s ease-in-out infinite;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+}
+@keyframes gtip-hand-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-9px) scale(1.08);
+  }
+}
+
+.gtip-panel {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 86vw;
+  box-sizing: border-box;
+  background: rgba(255, 253, 245, 0.98);
+  border: 4px solid #a8c989;
+  border-radius: 20px;
+  padding: 12px 18px;
+  color: #5a4634;
+  /* 提示框与破绽对话框共用此样式，字号统一调大 */
+  font-size: 21px;
+  font-weight: normal;
+  line-height: 1.5;
+  /* 轻薄立体：顶部微高光 + 单层薄下沿 + 小投影（颜色不变） */
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.8),
+    0 3px 0 #8fb375, 0 7px 14px rgba(0, 0, 0, 0.2);
+}
+.gtip-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* 确定按钮：绿圆白勾图标 + 白色描边；立体 + 呼吸（参考知识卡片返回按钮） */
+.gtip-confirm {
+  position: relative;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 3px solid #fff; /* 外围白边保留 */
+  border-radius: 50%;
+  background: transparent; /* 绿圆白勾由图标提供，配色不变 */
+  cursor: pointer;
+  /* 立体：下沿 + 投影（与知识卡片返回按钮同款做法，白边和绿色不变） */
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16), 0 6px 14px rgba(0, 0, 0, 0.22);
+  -webkit-tap-highlight-color: transparent;
+  animation: gtip-confirm-breathe 1.6s ease-in-out infinite;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+/* 顶部高光浮层：盖在图标之上，模拟返回按钮的 inset 高光 */
+.gtip-confirm::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.4);
+  pointer-events: none;
+}
+.gtip-confirm img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+@keyframes gtip-confirm-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16), 0 6px 14px rgba(0, 0, 0, 0.22);
+  }
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 5px 0 rgba(0, 0, 0, 0.16), 0 9px 18px rgba(0, 0, 0, 0.26);
+  }
+}
+.gtip-confirm:active,
+.gtip-confirm.pressing {
+  animation: none;
+  transform: translateY(3px) scale(1);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.22);
+}
+
+/* 「关闭」按钮：无底色、仅靠文字图标 + 阴影浮起，带轻微呼吸感。
+   位置由 JS 动态设置（top/left），默认在对话框右下角下方，贴顶场景放右上角。
+   白色文字 + 图标同行、加粗、字号偏大；靠文字阴影保证任意底色背景上都清晰。 */
+.gtip-close {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 22px;
+  background: transparent; /* 去掉椭圆深色底，只留文字 + 图标 */
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: bold;
+  line-height: 1;
+  cursor: pointer;
+  /* 阴影：文字/图标投影 + 轻微外发光，让无底色的白字在深浅背景上都浮起 */
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85), 0 0 10px rgba(0, 0, 0, 0.55);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+  -webkit-tap-highlight-color: transparent;
+  animation: gtip-close-breathe 2.2s ease-in-out infinite;
+}
+.gtip-close img {
+  display: block;
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
+}
+@keyframes gtip-close-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+  }
+  50% {
+    transform: scale(1.06);
+    filter: drop-shadow(0 3px 7px rgba(0, 0, 0, 0.65));
+  }
+}
+.gtip-close:active {
+  animation: none;
+  transform: scale(0.94);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+}

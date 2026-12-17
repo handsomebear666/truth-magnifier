@@ -34,20 +34,9 @@ function dialogueHtml() {
     </div>`;
 }
 
-// HintButton.vue
+// HintButton.vue —— 提示按钮已移除，保留函数签名返回空
 function hintButtonHtml() {
-  return `
-    <div class="wx-floating-btn" id="hint-btn" data-action="hint-click">
-      <span style="font-size: 16px; margin-right: 4px">💡</span><span>提示</span>
-    </div>`;
-}
-
-// Toast.vue
-function toastHtml() {
-  return `
-    <div id="systemToast" class="system-hint-toast">
-      <span id="toast-text"></span>
-    </div>`;
+  return "";
 }
 
 // SmsPopup.vue（每次显示时重新创建，isExpanded 默认 false）
@@ -102,7 +91,7 @@ function resultPopupHtml(resultData) {
             <div class="fail-text">${esc(resultData.text)}</div>
             <div class="controls-group">
               <button class="ctrl-btn retry-fail-btn" data-action="result-action" data-value="replay">🔄 重新选择</button>
-              <button class="ctrl-btn home-fail-btn" data-action="result-action" data-value="home">⬅ 返回主页地图</button>
+              <button class="ctrl-btn home-fail-btn" data-action="result-action" data-value="home">⬅ 返回主页</button>
             </div>
           </div>
         </div>
@@ -121,7 +110,7 @@ function resultPopupHtml(resultData) {
           <div class="popup-divider"></div>
           <div class="controls-group">
             <button class="ctrl-btn card-btn" data-action="result-action" data-value="cards">🎴 查看知识卡片</button>
-            <button class="ctrl-btn retry-btn" data-action="result-action" data-value="home">⬅ 返回主页地图</button>
+            <button class="ctrl-btn retry-btn" data-action="result-action" data-value="home">⬅ 返回主页</button>
           </div>
         </div>
       </div>`;

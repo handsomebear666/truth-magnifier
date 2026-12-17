@@ -12,6 +12,8 @@ body {
     "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   background-color: #e0f7fa;
   color: #333;
+  /* 整体基础字号放大（知识卡片的标题/内容使用固定 px，不受此值影响） */
+  font-size: 18px;
 }
 
 /* 去掉移动端点击按钮/图片时 WebKit 默认的蓝色高亮方块反馈（game1~4 通用） */

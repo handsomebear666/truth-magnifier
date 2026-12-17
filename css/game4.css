@@ -56,7 +56,7 @@
   padding: 10px 16px;
   background: #3a2a1a;
   color: #ffd54f;
-  font-size: 13px;
+  font-size: 18px;
   line-height: 1.5;
   text-align: center;
 }
@@ -271,20 +271,20 @@
   border-top: 1px solid #2c2e31;
 }
 .g4-progress {
-  font-size: 13px;
+  font-size: 18px;
   color: #ccc;
 }
 .g4-progress strong {
   color: #ffd54f;
-  font-size: 15px;
+  font-size: 18px;
 }
 .g4-progress-dots {
   display: flex;
-  gap: 6px;
+  gap: 9px;
 }
 .g4-dot {
-  width: 9px;
-  height: 9px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
   background: #555;
 }

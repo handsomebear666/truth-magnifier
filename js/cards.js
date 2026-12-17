@@ -3,6 +3,25 @@
 // 依赖 js/progress.js（经典脚本全局作用域，先于本文件加载）
 const backImg = "assets/common/back.svg";
 
+// 点击音效：卡片页不加载 home.js，故在此独立定义（复用同一份 click.mp3）
+const CLICK_SFX_URL = "assets/game1/audio/click.mp3";
+let cardsClickAudio = null;
+try {
+  cardsClickAudio = new Audio(CLICK_SFX_URL);
+  cardsClickAudio.volume = 0.7;
+} catch (e) {}
+
+function playCardsClickSfx() {
+  try {
+    if (!cardsClickAudio) {
+      cardsClickAudio = new Audio(CLICK_SFX_URL);
+      cardsClickAudio.volume = 0.7;
+    }
+    cardsClickAudio.currentTime = 0;
+    cardsClickAudio.play().catch(() => {});
+  } catch (e) {}
+}
+
 // 堆叠效果参数
 // 后面的卡片只露出右侧窄边；超过 3 张的卡片直接隐藏，避免整排卡片文字透过边缘。
 // 卡片以中心缩放，右边缘会随缩小往左收；偏移略大于「缩小量的一半」即可露出干净边。
@@ -17,6 +36,26 @@ let cards = [];
 let totalCards = 0;
 let currentIndex = 0;
 let gameData = null;
+let currentGameId = "";
+
+// 记住每张卡片停留的位置：点来源跳到外部网页后返回，仍停在同一张。
+// 用 sessionStorage（同一浏览器会话有效），并按 gameId 区分，避免不同关卡串位。
+const cardIndexStorageKey = (gameId) => `cardsCurrentIndex_${gameId || "default"}`;
+
+function loadCardIndex(gameId) {
+  try {
+    const saved = parseInt(sessionStorage.getItem(cardIndexStorageKey(gameId)), 10);
+    return Number.isFinite(saved) && saved >= 0 ? saved : 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+function saveCardIndex() {
+  try {
+    sessionStorage.setItem(cardIndexStorageKey(currentGameId), String(currentIndex));
+  } catch (e) {}
+}
 
 function getDepth(index) {
   if (totalCards === 0) return 0;
@@ -47,12 +86,14 @@ function getCardStyle(index) {
 function prevCard() {
   if (totalCards === 0) return;
   currentIndex = (currentIndex - 1 + totalCards) % totalCards;
+  saveCardIndex();
   applyStyles();
 }
 
 function nextCard() {
   if (totalCards === 0) return;
   currentIndex = (currentIndex + 1) % totalCards;
+  saveCardIndex();
   applyStyles();
 }
 
@@ -97,17 +138,20 @@ function renderCards() {
   gameData = games.find((g) => g.id === gameId);
   cards = gameData ? gameData.cards || [] : [];
   totalCards = cards.length;
-  currentIndex = 0;
+  currentGameId = gameId;
+  // 恢复上次停留的卡片；越界时回退到第一张
+  const savedIndex = loadCardIndex(gameId);
+  currentIndex = totalCards > 0 ? Math.min(savedIndex, totalCards - 1) : 0;
 
-  const title = gameData ? `${gameData.title} - 知识卡片` : "知识卡片";
+  const titleImg = "assets/common/cards-title.png";
 
   const bodyHtml = `
     <div class="cards-view-root">
       <div class="header-bar">
-        <button class="back-icon-btn" id="back-btn" title="返回主页地图">
-          <img src="${backImg}" alt="返回" style="width: 44px; height: 44px" />
+        <button class="back-icon-btn" id="back-btn" title="返回关卡详情">
+          <img src="${backImg}" alt="返回" style="width: 56px; height: 56px" />
         </button>
-        <div class="title">${title}</div>
+        <div class="title"><img class="cards-title-img" src="${titleImg}" alt="知识卡片" /></div>
       </div>
       ${
         totalCards === 0
@@ -144,7 +188,10 @@ function renderCards() {
   document.querySelector("#app").innerHTML = bodyHtml;
 
   document.getElementById("back-btn").addEventListener("click", () => {
-    window.location.href = "index.html";
+    playCardsClickSfx();
+    setTimeout(() => {
+      window.location.replace(`level.html?game=${gameId}`);
+    }, 180);
   });
 
   const stackMain = document.getElementById("stack-main");

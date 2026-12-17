@@ -280,22 +280,30 @@
   opacity: 1;
   pointer-events: auto;
 }
+/* 选项按钮：做成「开始挑战」同款童趣立体样式（颜色不变） */
 .option-button {
   background: white;
-  border: 3px solid #f7d76a;
-  padding: 12px;
-  border-radius: 10px;
-  font-weight: bold;
+  border: 2px solid #e8c45a;
+  padding: 14px 12px;
+  border-radius: 26px;
+  font-size: 18px;
+  font-weight: normal;
   color: #5a4634;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), 0 4px 0 #f7d76a,
+    0 8px 14px rgba(0, 0, 0, 0.12);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s, color 0.15s;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.option-button:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), 0 1px 0 #f7d76a,
+    0 3px 6px rgba(0, 0, 0, 0.12);
 }
 .option-button.clicked {
   background-color: #f7d76a !important;
   color: #ffffff !important;
-  border-color: #f7d76a !important;
+  border-color: #e8c45a !important;
 }
 
 .dialogue-bubble {
@@ -325,7 +333,7 @@
   color: #5a4634 !important;
   font-size: 1.1rem;
   line-height: 1.5;
-  height: 3em;
+  min-height: 4.95em;
   overflow: hidden;
   margin-top: 0;
   z-index: 5;
@@ -440,38 +448,6 @@
   border-radius: 4px;
 }
 
-/* ---------- Toast ---------- */
-.system-hint-toast {
-  position: absolute;
-  bottom: 70px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  width: 92%;
-  min-height: 48px;
-  align-items: center;
-  justify-content: center;
-  background: #07c160;
-  padding: 12px 16px;
-  border-radius: 8px;
-  color: #ffffff;
-  font-size: 15px;
-  font-weight: 500;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
-  box-sizing: border-box;
-  text-align: center;
-  z-index: 999999;
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    opacity 0.3s ease,
-    bottom 0.3s ease;
-}
-.system-hint-toast.show {
-  opacity: 1;
-  bottom: 85px;
-}
-
 /* ---------- ResultPopup ---------- */
 .result-popup-overlay {
   position: absolute;
@@ -491,8 +467,11 @@
 .result-popup-card {
   width: 85%;
   max-width: 320px;
-  background: linear-gradient(135deg, #ffffff 0%, #f0f4f3 100%);
+  background: #ffffff;
+  /* 与「选择章节」弹窗同一圈灰边 */
+  border: 6px solid #c4ccd0;
   border-radius: 20px;
+  box-sizing: border-box;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
   display: flex;
   flex-direction: column;
@@ -530,7 +509,7 @@
 .success-header h2 {
   margin: 0 0 10px 0;
   color: #00796b;
-  font-size: 24px;
+  font-size: 30px;
   font-weight: bold;
 }
 .success-header svg {
@@ -552,14 +531,14 @@
   margin-bottom: 20px;
 }
 .fail-icon {
-  font-size: 45px;
+  font-size: 56px;
   margin-bottom: 10px;
   animation: pulseIcon 1.5s infinite;
 }
 .fail-header h2 {
   margin: 0;
   color: #ff453a;
-  font-size: 22px;
+  font-size: 28px;
   font-weight: bold;
 }
 .popup-divider-fail {
@@ -570,7 +549,7 @@
   margin-bottom: 20px;
 }
 .fail-text {
-  font-size: 14px;
+  font-size: 19px;
   color: #555;
   line-height: 1.6;
   text-align: justify;
@@ -601,52 +580,71 @@
   gap: 15px;
   width: 100%;
 }
+/* 结算页按钮：做成「开始挑战」同款立体质感（inset 高光 + 实心下沿 + 投影），
+   宽高按开始按钮（约 210×46），颜色保持各按钮原色不变 */
 .ctrl-btn {
-  color: white;
-  border: none;
-  padding: 14px 20px;
-  border-radius: 25px;
-  font-size: 16px;
-  font-weight: bold;
+  color: #fff;
+  border: 2px solid;
+  padding: 0 16px;
+  min-height: 46px;
+  border-radius: 26px;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.1);
   cursor: pointer;
-  transition: all 0.2s;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
   text-align: center;
-  width: 100%;
+  width: 210px;
+  max-width: 100%;
   box-sizing: border-box;
+  align-self: center;
+}
+.ctrl-btn:active {
+  transform: translateY(3px);
 }
 
 .card-btn {
-  background-color: #ffb300;
-  box-shadow: 0 4px 10px rgba(255, 179, 0, 0.3);
+  background-color: #ffc233;
+  border-color: #e0a521;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 #e0a521,
+    0 8px 14px rgba(0, 0, 0, 0.12);
 }
-.card-btn:hover {
-  background-color: #ff8f00;
-  transform: translateY(-2px);
+.card-btn:active {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 #e0a521,
+    0 3px 6px rgba(0, 0, 0, 0.12);
 }
 .retry-btn {
-  background-color: #4caf50;
-  box-shadow: 0 4px 10px rgba(76, 175, 80, 0.3);
+  background-color: #5fcf85;
+  border-color: #43ac62;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 #43ac62,
+    0 8px 14px rgba(0, 0, 0, 0.12);
 }
-.retry-btn:hover {
-  background-color: #388e3c;
-  transform: translateY(-2px);
+.retry-btn:active {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 #43ac62,
+    0 3px 6px rgba(0, 0, 0, 0.12);
 }
 
 .retry-fail-btn {
-  background-color: #ff453a;
-  box-shadow: 0 4px 10px rgba(255, 69, 58, 0.3);
+  background-color: #ff8b7b;
+  border-color: #e56858;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 #e56858,
+    0 8px 14px rgba(0, 0, 0, 0.12);
 }
-.retry-fail-btn:hover {
-  background-color: #d32f2f;
-  transform: translateY(-2px);
+.retry-fail-btn:active {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 #e56858,
+    0 3px 6px rgba(0, 0, 0, 0.12);
 }
 .home-fail-btn {
-  background-color: #8e8e93;
-  box-shadow: 0 4px 10px rgba(142, 142, 147, 0.3);
+  background-color: #a3b2c9;
+  border-color: #8091ab;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 #8091ab,
+    0 8px 14px rgba(0, 0, 0, 0.12);
 }
-.home-fail-btn:hover {
-  background-color: #636366;
-  transform: translateY(-2px);
+.home-fail-btn:active {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 #8091ab,
+    0 3px 6px rgba(0, 0, 0, 0.12);
 }
 
 /* ---------- ActionMenu ---------- */

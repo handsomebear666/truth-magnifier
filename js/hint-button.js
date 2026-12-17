@@ -2,11 +2,9 @@
 // 依赖：页面骨架中存在 #hint-btn 元素；调用方提供 onHint 回调决定提示文案。
 // 经典脚本，函数挂在全局作用域，需在各自 main.js 之前加载。
 
+// 提示按钮已移除：返回空字符串，保留函数签名以免调用方报错
 function hintButtonHtml() {
-  return `
-    <div class="wx-floating-btn" id="hint-btn">
-      <span style="font-size: 16px; margin-right: 4px">💡</span><span>提示</span>
-    </div>`;
+  return "";
 }
 
 function bindHintDrag(onHint) {

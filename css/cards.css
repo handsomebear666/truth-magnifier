@@ -22,20 +22,29 @@
   z-index: 1000;
 }
 
+/* 返回按钮：青绿圆底 + 描边 + 顶部高光 + 围边投影；去掉下半部分实心下沿 */
 .back-icon-btn {
   position: relative;
-  background: transparent;
-  border: none;
-  width: 44px;
-  height: 44px;
+  background: #4db6ac;
+  border: 2px solid #3aa99f;
+  width: 56px;
+  height: 56px;
   padding: 0;
   border-radius: 50%;
+  box-sizing: border-box;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.08), 0 6px 14px rgba(0, 0, 0, 0.2);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
   flex-shrink: 0;
+}
+.back-icon-btn img {
+  width: 50px !important;
+  height: 50px !important;
+  border-radius: 50%;
 }
 
 .back-icon-btn::before {
@@ -48,25 +57,33 @@
   border-radius: 50%;
 }
 
-.back-icon-btn:hover {
-  background: rgba(255, 255, 255, 1);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-}
-.back-icon-btn svg {
-  fill: #4db6ac;
-  transition: fill 0.2s;
-}
-.back-icon-btn:hover svg {
-  fill: #00897b;
+/* 点按时轻微下沉，围边投影收起 */
+.back-icon-btn:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35),
+    0 3px 8px rgba(0, 0, 0, 0.18);
 }
 
 .title {
   flex: 1;
+  min-width: 0;
   text-align: center;
-  font-size: 16px;
+  font-size: 24px;
   font-weight: bold;
   color: #00695c;
-  margin-left: -44px;
+  /* 右侧留出与返回按钮等宽的空间，使标题在按钮右侧区域居中，不挤压返回按钮 */
+  padding-right: 56px;
+  box-sizing: border-box;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.title .cards-title-img {
+  height: 40px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  vertical-align: middle;
 }
 
 .stack-main {
@@ -124,15 +141,17 @@
   align-self: flex-end;
   background: #ffecb3;
   color: #f57f17;
-  padding: 4px 10px;
+  padding: 6px 14px;
   border-radius: 10px;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: bold;
 }
 .card-title {
   color: #333;
-  font-size: 24px;
+  font-size: 30px;
   margin: 20px 0 15px 0;
+  text-align: justify;
+  text-align-last: left;
 }
 .card-divider {
   width: 40px;
@@ -143,18 +162,20 @@
 }
 .card-content {
   color: #555;
-  font-size: 16px;
+  font-size: 20px;
   line-height: 1.8;
   flex: 1;
   overflow-y: auto;
+  text-align: justify;
+  text-justify: inter-ideograph;
 }
 .card-source {
   flex: 0 0 auto;
   margin-top: 14px;
   padding-top: 10px;
   border-top: 1px dashed #e5e5e5;
-  color: #999;
-  font-size: 12px;
+  color: #888;
+  font-size: 19px;
   line-height: 1.6;
 }
 .card-source-link {

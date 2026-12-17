@@ -72,7 +72,6 @@ function renderSkeleton() {
         <div class="wechat-system-wrapper" id="wechat-system" style="display:none"></div>
         <div id="action-sheet"></div>
         <div id="result-popup"></div>
-        ${toastHtml()}
       </div>
     </div>
   `;
@@ -272,6 +271,14 @@ function updatePhonePage() {
       key === "hidden"
         ? ""
         : phonePageHtml(store.state.activePhonePage, store.state, settings);
+    // 进入/切换含破绽的页面时重数 8 秒无操作引导；关闭手机时清掉引导
+    if (key === "hidden") {
+      g2L1Guide.clear();
+      g2L3Guide.clear();
+    } else {
+      g2L1Guide.resetIdle();
+      g2L3Guide.resetIdle();
+    }
   }
 }
 
@@ -285,19 +292,6 @@ function phoneRenderKey() {
   if (["fake-profile", "fake-moments", "search", "real-profile"].includes(page))
     return page + s.foundFlawsL3.join(",");
   return page;
-}
-
-function updateToast() {
-  const el = document.getElementById("systemToast");
-  const textEl = document.getElementById("toast-text");
-  if (!el || !textEl) return;
-  if (store.state.toastMsg) {
-    textEl.textContent = store.state.toastMsg;
-    el.style.backgroundColor = store.state.toastBgColor || "#07c160";
-    el.classList.add("show");
-  } else {
-    el.classList.remove("show");
-  }
 }
 
 function updateSmsPopup() {
@@ -364,7 +358,6 @@ function syncUI() {
   }
 
   updatePhonePage();
-  updateToast();
   updateSmsPopup();
   updateActionSheet();
   updateResultPopup();
@@ -405,24 +398,17 @@ function syncUI() {
 function handleAvatarClick() {
   if (store.state.gameLevel >= 3) {
     store.navigatePhone("fake-profile");
-  } else {
-    store.showToast("现在还不需要查看她的资料哦~");
   }
 }
 
 function handleWelfareSubmit() {
-  if (store.state.level2Solved) {
-    store.showToast("活动已结束，请返回聊天", false);
-    return;
-  }
+  if (store.state.level2Solved) return;
   const code = (document.getElementById("verification-code")?.value || "").trim();
   if (code === "882931") {
     store.setGameResult(
       "lose",
       "刚刚的验证码是修改妈妈的支付密码，她的钱被转走了！",
     );
-  } else {
-    store.showToast("❌ 验证码输入错误，请重试！", false);
   }
 }
 
@@ -464,12 +450,110 @@ function handleResultAction(action) {
   } else if (action === "home") {
     store.clearAllTimers();
     store.stopAllAudio();
-    window.location.href = "index.html";
+    window.location.replace("index.html");
   } else if (action === "cards") {
     store.clearAllTimers();
     store.stopAllAudio();
-    window.location.href = "cards.html?game=game2";
+    window.location.replace("cards.html?game=game2");
   }
+}
+
+// ---- 剧情触发后的回看模式：点已找到的破绽只弹聚光灯说明，不重复推剧情 ----
+const REVIEW_L3_TEXT = {
+  auntZhangProfile: "这才是真正的张大姐的头像和资料！",
+  add: "真正的张大姐明明就是妈妈的好友，骗子竟然还要你添加到通讯录！",
+  moments: "朋友圈只有广告，没有生活痕迹，一看就是假冒账号！",
+  real: "这才是真正的张大姐！对比一下就露馅了。",
+};
+
+// ---- 聚光灯找茬控制器：把水怪关卡的「8 秒提示 + 确认框 + 回看」体验到所有关卡 ----
+const G2_L1_FLAWS = {
+  keys: ["typo", "subject", "history"],
+  info: {
+    typo: ["公众号名字是不是有问题？", "公众号名字中是管字，且无官方认证！"],
+    subject: ["点开资料区，查查它的“主体类型”到底是啥？", "市图书馆公众号的认证主体绝对不可能是个人！"],
+    history: ["往下拉，看看这个机构发过多少篇文章？", "公众号竟然只有一条发福利的推文，这不正常！"],
+  },
+  selector: (k) => `[data-action="l1"][data-type="${k}"]`,
+  reviewText: (k) => DEBUNK_MESSAGES[k] || "这里有一个问题",
+};
+const G2_L3_FLAWS = {
+  keys: ["auntZhangProfile", "add", "moments", "real"],
+  info: {
+    auntZhangProfile: ["这个头像和资料是真的张大姐吗？", REVIEW_L3_TEXT.auntZhangProfile],
+    add: ["资料页最下方那颗大按钮写着什么？", REVIEW_L3_TEXT.add],
+    moments: ["点开头像看看她的朋友圈？", REVIEW_L3_TEXT.moments],
+    real: ["群聊右上角搜索一下张大姐？", REVIEW_L3_TEXT.real],
+  },
+  selector: (k) => `[data-action="l3"][data-type="${k}"]`,
+  reviewText: (k) => REVIEW_L3_TEXT[k] || "这里有一个问题",
+};
+
+function makeG2Guide(level, def, keyList) {
+  let guide = null;
+  guide = GuideTip.createFlawGuide({
+    isActive: () =>
+      store.state.gameLevel === level &&
+      store.state.showPhoneSystem &&
+      !isTyping,
+    isViewOnly: () => keyList.every((k) => getFound().includes(k)),
+    getUnfound: () => {
+      const found = getFound();
+      return def.keys
+        .filter((k) => !found.includes(k))
+        .map((k) => ({
+          key: k,
+          hint: def.info[k][0],
+          detail: def.info[k][1],
+          el: document.querySelector(def.selector(k)),
+        }))
+        .filter((x) => x.el); // 只高亮当前页面里真实存在的破绽
+    },
+    isFound: (k) => getFound().includes(k),
+    reviewText: def.reviewText,
+    doReveal: (k) => {
+      store.playSound("click");
+      if (level === 1) store.triggerL1Debunk(k);
+      else store.triggerL3Debunk(k);
+      guide.resetIdle();
+    },
+  });
+  function getFound() {
+    return level === 1 ? store.state.foundFlawsL1 : store.state.foundFlawsL3;
+  }
+  return guide;
+}
+const G2_L1_KEYS = G2_L1_FLAWS.keys;
+const G2_L3_KEYS = ["moments", "add", "real"];
+const g2L1Guide = makeG2Guide(1, G2_L1_FLAWS, G2_L1_KEYS);
+const g2L3Guide = makeG2Guide(3, G2_L3_FLAWS, G2_L3_KEYS);
+
+// 第 2 关短信关键词：单个破绽，点前先弹「发现破绽」确认框
+function handleSmsCatch(target) {
+  const done = store.state.level2Solved;
+  if (done) return;
+  if (target && GuideTip.isActive && GuideTip.isActive()) return; // 确认框显示时不再重复
+  const showConfirm = () => {
+    GuideTip.show(target, {
+      text: "发现破绽：这是在修改妈妈的支付密码！",
+      mode: "confirm",
+      pad: 12,
+      onConfirm: () => store.catchSMSFlaw(),
+    });
+  };
+  if (target) showConfirm();
+  else store.catchSMSFlaw();
+}
+
+// 判断某个破绽是否处于「剧情已触发后的回看」状态，并弹出说明。
+// 返回 true 表示已拦截（调用方应停止后续处理）。
+function tryReviewFlaw(type, target, foundList, allFound, text) {
+  if (!foundList.includes(type)) return false; // 还没找到 → 走正常找茬
+  if (!allFound) return false; // 剧情未触发完 → 正常流程（一般不会点已找到的）
+  if (typeof GuideTip !== "undefined" && target) {
+    GuideTip.showReview(target, `发现破绽：${text || "这里有一个问题"}`);
+  }
+  return true;
 }
 
 function dispatchAction(action, target) {
@@ -501,15 +585,19 @@ function dispatchAction(action, target) {
     case "handle-avatar":
       handleAvatarClick();
       break;
-    case "l1":
-      store.triggerL1Debunk(target.dataset.type);
+    case "l1": {
+      const type = target.dataset.type;
+      // 聚光灯接管：未找到→确认框；回看→说明框；返回 false 时走原找茬逻辑
+      if (g2L1Guide.handleReveal(type, target)) break;
+      store.triggerL1Debunk(type);
       break;
-    case "l3":
-      store.triggerL3Debunk(target.dataset.type);
+    }
+    case "l3": {
+      const type = target.dataset.type;
+      if (g2L3Guide.handleReveal(type, target)) break;
+      store.triggerL3Debunk(type);
       break;
-    case "toast":
-      store.showToast(target.dataset.message);
-      break;
+    }
     case "welfare-submit":
       handleWelfareSubmit();
       break;
@@ -517,7 +605,8 @@ function dispatchAction(action, target) {
       expandSms();
       break;
     case "sms-catch":
-      store.catchSMSFlaw();
+      store.playSound("click");
+      handleSmsCatch(target);
       break;
     case "open-action-sheet":
       openActionSheet();
@@ -553,114 +642,18 @@ function bindDelegation() {
   });
 }
 
-// ---- HintButton：拖拽 + 点击提示 ----
-function hintLogic() {
-  const s = store.state;
-  // 剧情正在推进（打字动画播放中）时不剧透后续操作，先引导玩家看完聊天
-  if (isTyping) {
-    store.showToast("💡 提示：先看看大家在聊什么~");
-    return;
-  }
-  if (s.gameLevel === 1) {
-    if (s.activePhonePage.startsWith("oa-")) {
-      if (!s.foundFlawsL1.includes("typo")) {
-        store.showToast("💡 提示：看看公众号的名字和认证标志对不对劲？");
-      } else if (!s.foundFlawsL1.includes("subject")) {
-        store.showToast("💡 提示：点开资料区，查查它的“主体类型”到底是啥？");
-      } else if (!s.foundFlawsL1.includes("history")) {
-        store.showToast("💡 提示：往下拉，看看这个机构发过多少篇文章？");
-      }
-    } else {
-      store.showToast("💡 提示：点击张大姐发的公众号名片进去看看吧~");
-    }
-  } else if (s.gameLevel === 2) {
-    if (!s.level2Solved) {
-      store.showToast(
-        s.activePhonePage === "sms-expand"
-          ? "💡 提示：仔细读！验证码后面写的是什么操作？点它！"
-          : "💡 提示：短信好像没显示全，点击【查看全文】！",
-      );
-    }
-  } else if (s.gameLevel === 3) {
-    if (!s.foundFlawsL3.includes("moments")) {
-      store.showToast("💡 提示：在群里点击发链接的‘张大姐’的头像，再点它的‘朋友圈’看看！");
-    } else if (!s.foundFlawsL3.includes("add")) {
-      store.showToast("💡 提示：退回资料页，看最下方那颗大按钮写着什么！");
-    } else if (!s.foundFlawsL3.includes("real")) {
-      store.showToast("💡 提示：点群聊右上角的‘...’，搜索张大姐！");
-    }
-  } else if (s.gameLevel === 4) {
-    store.showToast("💡 提示：点击右上角的‘...’，选择投诉！");
-  }
-}
+// HintButton 已移除，保留函数签名以免调用点报错
+function bindHintDrag() {}
 
-function bindHintDrag() {
-  const btn = document.getElementById("hint-btn");
-  if (!btn) return;
-
-  let dragging = false;
-  let hasMoved = false;
-  let startX = 0;
-  let startY = 0;
-  let initialX = 0;
-  let initialY = 0;
-
-  const getPoint = (e) =>
-    e.touches && e.touches.length
-      ? { x: e.touches[0].clientX, y: e.touches[0].clientY }
-      : { x: e.clientX, y: e.clientY };
-
-  const onStart = (e) => {
-    const p = getPoint(e);
-    startX = p.x;
-    startY = p.y;
-    initialX = btn.offsetLeft;
-    initialY = btn.offsetTop;
-    dragging = true;
-    hasMoved = false;
-    if (e.type === "mousedown") {
-      document.addEventListener("mousemove", onMove);
-      document.addEventListener("mouseup", onEnd);
-    }
-  };
-
-  const onMove = (e) => {
-    if (!dragging) return;
-    const p = getPoint(e);
-    if (Math.abs(p.x - startX) > 5 || Math.abs(p.y - startY) > 5) {
-      hasMoved = true;
-      if (e.cancelable) e.preventDefault();
-    }
-    if (hasMoved) {
-      const container = document.querySelector(".game-container");
-      const maxX = Math.max(0, (container?.offsetWidth || 0) - btn.offsetWidth);
-      const maxY = Math.max(0, (container?.offsetHeight || 0) - btn.offsetHeight);
-      btn.style.left = `${Math.max(0, Math.min(initialX + p.x - startX, maxX))}px`;
-      btn.style.top = `${Math.max(0, Math.min(initialY + p.y - startY, maxY))}px`;
-      btn.style.right = "auto";
-    }
-  };
-
-  const onEnd = () => {
-    dragging = false;
-    document.removeEventListener("mousemove", onMove);
-    document.removeEventListener("mouseup", onEnd);
-  };
-
-  const onClick = (e) => {
-    if (hasMoved) {
-      e.preventDefault();
-      e.stopPropagation();
-      return;
-    }
-    hintLogic();
-  };
-
-  btn.addEventListener("mousedown", onStart);
-  btn.addEventListener("touchstart", onStart, { passive: true });
-  btn.addEventListener("touchmove", onMove, { passive: false });
-  btn.addEventListener("touchend", onEnd);
-  btn.addEventListener("click", onClick);
+// ==================================================================
+// 从指定章节开始：game2 是对白大厅（逐句推进、无聊天记录列表），
+// 因此前置环节直接视为已发生，跳到目标环节的起始台词。
+// 第1章 id=0，第2章 id=11（startLevel2），第3章 id=15（startLevel3）
+// ==================================================================
+function startFromChapter(chapter) {
+  store.resetGame();
+  const startId = chapter === 2 ? 11 : chapter === 3 ? 15 : 0;
+  store.nextLine(startId);
 }
 
 // ==================================================================
@@ -669,14 +662,19 @@ function bindHintDrag() {
 renderSkeleton();
 store.subscribe(syncUI);
 bindDelegation();
-bindHintDrag();
 syncUI();
 
 const fromHome = sessionStorage.getItem("fromHome");
 if (!fromHome) {
-  window.location.href = "index.html";
+  window.location.replace("index.html");
 } else {
   sessionStorage.removeItem("fromHome");
-  store.resetGame();
-  store.tryPlayBGM();
+  const startChapter = Number(sessionStorage.getItem("startChapter"));
+  sessionStorage.removeItem("startChapter");
+  if (startChapter >= 1 && startChapter <= 3) {
+    startFromChapter(startChapter);
+  } else {
+    store.resetGame();
+    store.tryPlayBGM();
+  }
 }

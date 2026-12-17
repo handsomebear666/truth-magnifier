@@ -221,8 +221,6 @@ function createStore() {
     scriptPlaying: false, // 剧情自动播放中：提示按钮只提示先看看聊天，不剧透后续操作
     currentLevel: 0,
     messages: [],
-    toastText: "",
-    showToast: false,
     inspectorBanner: "", // 水怪图顶部横幅文案：警示语 / 点击破绽后的反馈（不走绿色气泡）
     inspectorFeedbackActive: false, // 横幅当前是否为破绽反馈（true 显示绿色，false 显示警示黄）
     showDrawer: false,
@@ -264,8 +262,6 @@ function createStore() {
     state.activeOverlay = "loading";
     state.currentLevel = 0;
     state.messages = [];
-    state.toastText = "";
-    state.showToast = false;
     state.inspectorBanner = "";
     state.inspectorFeedbackActive = false;
     state.showDrawer = false;
@@ -290,33 +286,8 @@ function createStore() {
     audioEngine.stopAll();
   };
 
-  // ----- 提示系统 -----
-  let toastTimer = null;
-  const triggerHint = (text, duration = 2000) => {
-    // 没有文案就不弹气泡（例如删掉了某条提示内容却仍调用），避免出现空的绿色气泡
-    if (text === undefined || text === null || String(text).trim() === "") {
-      if (toastTimer) {
-        clearTimeout(toastTimer);
-        toastTimer = null;
-      }
-      state.toastText = "";
-      state.showToast = false;
-      notify();
-      return;
-    }
-    state.toastText = text;
-    state.showToast = true;
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toastTimer = null;
-      state.showToast = false;
-      notify();
-    }, duration);
-    notify();
-  };
-
   // ----- 消息系统 -----
-  const pushMessage = (msg) => {
+  const pushMessage = (msg, silent = false) => {
     if (!msg.avatar && msg.sender && senderAvatarMap[msg.sender]) {
       msg.avatar = senderAvatarMap[msg.sender];
     }
@@ -325,10 +296,28 @@ function createStore() {
       hidden: false,
       ...msg,
     });
-    if (!msg.isMe && msg.type !== "sys" && msg.type !== "time") {
+    if (!silent && !msg.isMe && msg.type !== "sys" && msg.type !== "time") {
       playSound("sysMsg");
     }
     notify();
+  };
+  // 把前置章节剧情一次性铺成聊天记录（静音、无动画），用于「选择章节」从中间开始
+  // 与 playScript 一致地规范化 avatar（key → 图片）和 type
+  const seedHistory = (scriptArray) => {
+    scriptArray.forEach((item) => {
+      pushMessage(
+        {
+          sender: item.sender,
+          text: item.text,
+          image: item.image,
+          type: item.image ? "image" : item.type || "text",
+          avatar: item.avatar && ASSETS.AVATARS[item.avatar] ? ASSETS.AVATARS[item.avatar] : item.avatar,
+          isMe: !!item.isMe,
+          extraClass: item.extraClass || "",
+        },
+        true,
+      );
+    });
   };
 
   // ----- 剧本播放引擎 -----
@@ -407,8 +396,8 @@ function createStore() {
     subscribe,
     notify,
     playSound,
-    triggerHint,
     pushMessage,
+    seedHistory,
     playScript,
     hideMessageByKeyword,
     showResult,

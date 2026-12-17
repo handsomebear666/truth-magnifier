@@ -1,0 +1,367 @@
+/* ============================================
+   关卡详情页
+   白色卡片完整放在屏幕中，四周留青色边距
+   黄色数字骑在左上角边缘，已通关标签骑在右上角边缘（y 对称）
+   ============================================ */
+.level-root * {
+  box-sizing: border-box;
+}
+
+.level-root {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background-color: #e0f7fa;
+}
+
+/* 返回按钮（在白框上方的青色区域） */
+.level-topbar {
+  position: relative;
+  flex: 0 0 auto;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  padding: max(10px, env(safe-area-inset-top)) 20px 4px;
+}
+
+/* 返回按钮：青绿圆底 + 描边 + 顶部高光 + 围边投影；去掉下半部分实心下沿 */
+.level-back {
+  position: relative;
+  z-index: 10;
+  width: 56px;
+  height: 56px;
+  border: 2px solid #3aa99f;
+  background: #4db6ac;
+  padding: 0;
+  border-radius: 50%;
+  box-sizing: border-box;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.08), 0 6px 14px rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  flex-shrink: 0;
+}
+.level-back::before {
+  content: "";
+  position: absolute;
+  top: -15px;
+  bottom: -15px;
+  left: -15px;
+  right: -15px;
+  border-radius: 50%;
+}
+.level-back:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35),
+    0 3px 8px rgba(0, 0, 0, 0.18);
+}
+.level-back img {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+}
+
+/* 关卡标题艺术字「第 N 关」：相对整行绝对居中，且不拦截返回按钮点击 */
+.level-chapter-img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  /* 与知识卡片标题同样的显示高度 */
+  height: 40px;
+  width: auto;
+  pointer-events: none;
+}
+
+/* ---------- 白色详情卡片：四周留边距 ---------- */
+.detail-card {
+  position: relative;
+  /* 高度随内容自适应：内容少时收紧，内容多时收缩并让内部滚动 */
+  flex: 0 1 auto;
+  min-height: 0;
+  width: auto;
+  margin: 0 16px 16px;
+  background-color: #fff;
+  border-radius: 20px;
+  padding: 22px 20px calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 24px rgba(0, 121, 107, 0.14);
+}
+
+/* 「已通关」标签：向右上挪，压住白框的右上角 */
+.detail-completed {
+  position: absolute;
+  top: -14px;
+  right: -10px;
+  background-color: rgba(76, 175, 80, 0.9);
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  transform: rotate(15deg);
+  z-index: 5;
+}
+.detail-completed.available {
+  background-color: rgba(255, 179, 0, 0.92);
+}
+
+/* 中间内容区：高度不足时内部滚动，底部按钮始终可见 */
+.detail-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.detail-title-img {
+  width: 78%;
+  max-width: 360px;
+  height: auto;
+  margin: 4px auto 16px;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
+.detail-title-text {
+  font-size: 30px;
+  font-weight: 900;
+  color: #00796b;
+  margin: 18px 0;
+  text-align: center;
+}
+
+.detail-meta-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex: 0 0 auto;
+}
+.detail-meta {
+  font-size: 19px;
+  color: #888;
+  margin: 0;
+}
+.detail-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background-color: #fffaf1;
+  border: 1px solid #f3e2c4;
+  color: #c07a12;
+  font-size: 19px;
+  font-weight: bold;
+}
+.detail-level .stars {
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+
+.detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 14px;
+  flex: 0 0 auto;
+}
+.detail-tag {
+  padding: 5px 12px;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: bold;
+}
+.detail-tag:nth-child(4n + 1) {
+  background-color: #e1f5fe;
+  color: #0277bd;
+}
+.detail-tag:nth-child(4n + 2) {
+  background-color: #f1f8e9;
+  color: #558b2f;
+}
+.detail-tag:nth-child(4n + 3) {
+  background-color: #fffde7;
+  color: #f9a825;
+}
+.detail-tag:nth-child(4n + 4) {
+  background-color: #fce4ec;
+  color: #c2185b;
+}
+
+.detail-desc {
+  font-size: 19px;
+  color: #666;
+  line-height: 1.7;
+  text-align: center;
+  white-space: pre-wrap;
+  margin: 0;
+  padding-bottom: 6px;
+}
+
+/* ---------- 底部童趣按钮（圆角矩形 + 粗描边 + 实心下沿 + 白粗字） ---------- */
+.detail-actions {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  padding-top: 8px;
+}
+
+.action-btn {
+  flex: 1;
+  min-height: 46px;
+  border: 2px solid;
+  border-radius: 26px;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.action-btn:active {
+  transform: translateY(3px);
+}
+
+.action-btn.start {
+  grid-column: 1 / -1;
+  width: calc(50% - 6px);
+  justify-self: center;
+  background-color: #9ccc65;
+  border-color: #8bc34a;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 #8bc34a,
+    0 8px 14px rgba(0, 0, 0, 0.12);
+}
+.action-btn.start:active {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 #8bc34a,
+    0 3px 6px rgba(0, 0, 0, 0.12);
+}
+
+.action-btn.cards {
+  background-color: #ffb74d;
+  border-color: #ffa726;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 #ffa726,
+    0 8px 14px rgba(0, 0, 0, 0.12);
+}
+.action-btn.cards:active {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 #ffa726,
+    0 3px 6px rgba(0, 0, 0, 0.12);
+}
+
+/* 选择章节按钮：同样式、紫色系，与绿/橙区分 */
+.action-btn.chapter {
+  background-color: #ab96d6;
+  border-color: #9575cd;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 #9575cd,
+    0 8px 14px rgba(0, 0, 0, 0.12);
+}
+.action-btn.chapter:active {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 #9575cd,
+    0 3px 6px rgba(0, 0, 0, 0.12);
+}
+/* 三个按钮字号统一，文字不换行 */
+.detail-actions .action-btn {
+  font-size: 18px;
+  padding: 0 4px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+/* ---------- 选择章节弹窗 ---------- */
+.chapter-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0, 0, 0, 0.45);
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+}
+/* 章节弹窗白框：去掉阴影，改用阴影色做边框（白色不变） */
+.chapter-dialog {
+  width: 100%;
+  max-width: 360px;
+  background: #fff;
+  border: 6px solid #c4ccd0;
+  border-radius: 20px;
+  padding: 22px 20px 20px;
+  box-shadow: none;
+  box-sizing: border-box;
+}
+.chapter-dialog-title {
+  text-align: center;
+  margin-bottom: 18px;
+}
+.chapter-dialog-title .dialog-title-img {
+  height: 36px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+.chapter-dialog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.action-btn.chapter-item {
+  width: 100%;
+  flex: none;
+  min-height: 50px;
+  font-size: 18px;
+  background-color: #ab96d6;
+  border-color: #9575cd;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 #9575cd,
+    0 8px 14px rgba(0, 0, 0, 0.12);
+}
+.action-btn.chapter-item:active {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 #9575cd,
+    0 3px 6px rgba(0, 0, 0, 0.12);
+}
+/* 弹窗内返回按钮：青绿色（同知识卡片返回按钮），保留开始挑战同款实心下沿立体感 */
+.chapter-dialog-close {
+  display: block;
+  width: 33%;
+  margin: 18px auto 0;
+  min-height: 46px;
+  border: 2px solid #3aa99f;
+  border-radius: 26px;
+  background-color: #4db6ac;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 4px 0 #3aa99f,
+    0 8px 0 #2f9e94, 0 12px 20px rgba(0, 0, 0, 0.2);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.chapter-dialog-close:active,
+.chapter-dialog-close.pressed {
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 1px 0 #2f9e94,
+    0 3px 8px rgba(0, 0, 0, 0.2);
+}

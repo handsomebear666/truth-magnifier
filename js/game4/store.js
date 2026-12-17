@@ -225,9 +225,8 @@ function createStore() {
     failText: "",
     failContext: null, // 失败发生在第几关，供“重新选择”恢复
     badges: [],
-    toastText: "",
-    showToast: false,
-    triggeredImages: [], // 已触发剧情的图片 imageKey：触发后聊天缩略图锁定，不能再点开
+    triggeredImages: [], // 已触发剧情的图片 imageKey（保留用于纯查看模式判断）
+    inspectViewOnly: false, // 图片纯查看模式：已触发过剧情的图片再次点开时只显示大图，无红框/剧情
   };
 
   let timers = [];
@@ -279,10 +278,6 @@ function createStore() {
 
   const resetGame = () => {
     clearAllTimers();
-    if (toastTimer) {
-      clearTimeout(toastTimer);
-      toastTimer = null;
-    }
     state.messages = [];
     state.groupName = GAME_STORY.title;
     state.level = 0;
@@ -295,40 +290,8 @@ function createStore() {
     state.failText = "";
     state.failContext = null;
     state.badges = [];
-    state.toastText = "";
-    state.showToast = false;
     state.triggeredImages = [];
-    notify();
-  };
-
-  // ----- 提示气泡 -----
-  let toastTimer = null;
-  const triggerHint = (text, duration = 2200) => {
-    // 没有文案就不弹气泡（例如删掉了某条提示内容却仍调用），避免出现空的绿色气泡
-    if (text === undefined || text === null || String(text).trim() === "") {
-      clearHint();
-      return;
-    }
-    state.toastText = text;
-    state.showToast = true;
-    if (toastTimer) {
-      clearTimeout(toastTimer);
-      toastTimer = null;
-    }
-    if (duration > 0) {
-      toastTimer = setTimeout(() => {
-        state.showToast = false;
-        notify();
-      }, duration);
-    }
-    notify();
-  };
-  const clearHint = () => {
-    if (toastTimer) {
-      clearTimeout(toastTimer);
-      toastTimer = null;
-    }
-    state.showToast = false;
+    state.inspectViewOnly = false;
     notify();
   };
 
@@ -339,20 +302,21 @@ function createStore() {
   };
 
   // ----- 消息系统 -----
-  const pushMessage = (msg) => {
+  const pushMessage = (msg, silent = false) => {
     if (!msg.avatar && msg.sender && senderAvatarMap[msg.sender]) {
       msg.avatar = senderAvatarMap[msg.sender];
     }
-    // 撤回消息：隐藏此前发出的对应截图 / 文字
-    if (msg.recallImageKey || msg.recallText) {
-      state.messages.forEach((m) => {
-        if (msg.recallImageKey && m.imageKey === msg.recallImageKey) m.hidden = true;
-        if (msg.recallText && m.text === msg.recallText) m.hidden = true;
-      });
-    }
     state.messages.push({ id: Date.now() + Math.random(), hidden: false, ...msg });
-    if (!msg.isMe && msg.type !== "sys" && msg.type !== "time") playSound("message");
+    if (!silent && !msg.isMe && msg.type !== "sys" && msg.type !== "time")
+      playSound("message");
     notify();
+  };
+  // 把前置章节剧情一次性铺成聊天记录（静音、无动画），用于「选择章节」从中间开始
+  const seedHistory = (scriptArray) => {
+    scriptArray.forEach((item) => {
+      if (item.type === "toast") return; // 提示气泡不入聊天记录
+      pushMessage(item, true);
+    });
   };
 
   // 未显式声明 delay 的剧本按 2000ms 一句弹出；最后一条后再等 2000ms 触发回调
@@ -364,11 +328,8 @@ function createStore() {
     scriptArray.forEach((item, index) => {
       const delay = item.delay !== undefined ? item.delay : index * SCRIPT_STEP;
       setGameTimeout(() => {
-        // toast：仅短暂弹出提示气泡，不进入聊天记录
-        if (item.type === "toast") {
-          triggerHint(item.text, 1800);
-          return;
-        }
+        // toast 类提示已移除，不再进入聊天记录
+        if (item.type === "toast") return;
         pushMessage({
           sender: item.sender,
           text: item.text,
@@ -380,8 +341,6 @@ function createStore() {
           avatar: item.avatar ? ASSETS.AVATARS[item.avatar] : undefined,
           isMe: !!item.isMe,
           extraClass: item.extraClass,
-          recallImageKey: item.recallImageKey,
-          recallText: item.recallText,
         });
       }, delay);
       if (delay > maxDelay) maxDelay = delay;
@@ -466,10 +425,9 @@ function createStore() {
     stopBgm,
     stopAllAudio,
     vibrate,
-    triggerHint,
-    clearHint,
     awardBadge,
     pushMessage,
+    seedHistory,
     playScript,
     openOverlay,
     closeOverlay,

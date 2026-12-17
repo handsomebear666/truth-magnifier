@@ -232,7 +232,7 @@ function phishingFormHtml() {
         <input type="text" class="welfare-input" value="138****5678" readonly />
         <div class="code-group">
           <input type="text" class="welfare-input code-input" id="verification-code" placeholder="请输入短信验证码" />
-          <button class="get-code-btn" data-action="toast" data-message="验证码已发送，请注意查收！">
+          <button class="get-code-btn" data-action="noop">
             重新获取 (59s)
           </button>
         </div>
@@ -536,7 +536,7 @@ function groupSearchHtml(state) {
       </div>
 
       <div class="search-list">
-        <div class="search-result-item" data-action="toast" data-message="你刚刚看过了，这是个假冒的！">
+        <div class="search-result-item" data-action="noop">
           <img src="${ASSETS.AVATARS.aunt_zhang}" class="search-avatar" alt="" />
           <div class="search-info">
             <div class="s-name"><span class="highlight">张</span>大姐</div>

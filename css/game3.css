@@ -52,7 +52,7 @@
   padding: 0 15px;
   background-color: #ededed;
   border-bottom: 1px solid #dcdcdc;
-  font-size: 15px;
+  font-size: 18px;
   font-weight: bold;
 }
 .back-btn,
@@ -95,7 +95,7 @@
 /* ---------- 消息气泡 ---------- */
 .sys-msg {
   text-align: center;
-  font-size: 12px;
+  font-size: 15px;
   color: #fff;
 }
 .sys-msg span {
@@ -125,11 +125,11 @@
 }
 
 .msg-content {
-  max-width: 68%;
+  max-width: 72%;
   padding: 10px 14px;
   border-radius: 8px;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 18px;
+  line-height: 1.55;
   position: relative;
   word-wrap: break-word;
 }
@@ -184,7 +184,7 @@
 }
 
 .msg-name {
-  font-size: 12px;
+  font-size: 15px;
   color: #888;
   margin-bottom: 2px;
   margin-left: 4px;
@@ -305,10 +305,11 @@
 .msg-share.clickable {
   cursor: pointer;
 }
-/* 推文卡片仅在环节一可点，其余阶段（开场 / 后续环节）禁用点击 */
+/* 推文卡片始终可点：剧情触发后仍可打开回看已圈出的可疑词。
+   开场剧情播放期间的 Protection 由脚本里的 scriptPlaying 拦截负责。 */
 .chat-container.article-locked .msg-share {
-  pointer-events: none;
-  cursor: default;
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 /* ---------- 底部任务栏 ---------- */
@@ -346,7 +347,7 @@
   }
 }
 .task-bar-title {
-  font-size: 14px;
+  font-size: 18px;
   font-weight: bold;
   color: #333;
   text-align: center;
@@ -358,6 +359,7 @@
   grid-template-columns: repeat(2, 1fr);
   gap: 10px;
 }
+/* 选项按钮：做成「开始挑战」同款童趣立体样式（颜色不变） */
 .task-bar-btn {
   display: flex;
   align-items: center;
@@ -366,17 +368,23 @@
   width: 100%;
   min-height: 48px;
   padding: 10px 8px;
-  font-size: 15px;
+  font-size: 18px;
+  font-weight: normal;
   line-height: 1.3;
   color: #fff;
-  background: #07c160;
-  border: 1px solid #07c160;
-  border-radius: 10px;
+  background: #3cc98f;
+  border: 2px solid #2aab73;
+  border-radius: 26px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 #2aab73,
+    0 8px 14px rgba(0, 0, 0, 0.12);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 .task-bar-btn:active {
-  background: #06ad56;
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 #2aab73,
+    0 3px 6px rgba(0, 0, 0, 0.12);
 }
 .task-bar-btn.done {
   background: #f0f0f0;
@@ -414,7 +422,7 @@
   animation: slideUpDrawer 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
 }
 .quiz-title {
-  font-size: 15px;
+  font-size: 18px;
   font-weight: bold;
   color: #333;
   text-align: center;
@@ -427,6 +435,7 @@
   gap: 12px;
 }
 /* 答题选项与环节二的核查动作按钮保持同一套样式 */
+/* 选项按钮：做成「开始挑战」同款童趣立体样式（颜色不变） */
 .quiz-option {
   display: flex;
   align-items: center;
@@ -434,19 +443,25 @@
   width: 100%;
   min-height: 48px;
   padding: 10px 12px;
-  font-size: 15px;
+  font-size: 18px;
+  font-weight: normal;
   line-height: 1.3;
   text-align: center;
   white-space: normal;
   color: #fff;
-  background: #07c160;
-  border: 1px solid #07c160;
-  border-radius: 10px;
+  background: #3cc98f;
+  border: 2px solid #2aab73;
+  border-radius: 26px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 #2aab73,
+    0 8px 14px rgba(0, 0, 0, 0.12);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 .quiz-option:active {
-  background: #06ad56;
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 #2aab73,
+    0 3px 6px rgba(0, 0, 0, 0.12);
 }
 .quiz-feedback {
   margin-top: 14px;
@@ -455,7 +470,7 @@
   border: 1px solid #ffccc7;
   color: #cf1322;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 18px;
   line-height: 1.5;
 }
 
@@ -468,14 +483,14 @@
   margin-bottom: 8px;
 }
 .quiz-correct-title {
-  font-size: 14px;
+  font-size: 18px;
   color: #666;
   text-align: center;
   line-height: 1.5;
   margin-bottom: 14px;
 }
 .quiz-explain {
-  font-size: 15px;
+  font-size: 18px;
   line-height: 1.7;
   color: #333;
   background: #f0f9f2;
@@ -552,13 +567,13 @@
   font-size: 16px;
   font-weight: bold;
   color: #fff;
-  background: #07c160;
+  background: #3cc98f;
   border: none;
   border-radius: 10px;
   cursor: pointer;
 }
 .page-footer-btn:active {
-  background: #06ad56;
+  background: #2aab73;
 }
 
 /* ---------- 公众号推文（文章页） ---------- */
@@ -586,7 +601,7 @@
   height: 26px;
 }
 .article-title {
-  font-size: 19px;
+  font-size: 23px;
   line-height: 1.5;
   color: #1a1a1a;
   margin: 10px 0;
@@ -606,8 +621,8 @@
   cursor: pointer;
 }
 .article-body {
-  font-size: 16px;
-  line-height: 1.9;
+  font-size: 20px;
+  line-height: 1.85;
   color: #333;
 }
 /* 可疑关键词：未点击时以淡黄色虚线下划线提示 */
@@ -749,7 +764,7 @@
   transform: translateX(-50%);
   width: 14px;
   height: 3px;
-  background: #07c160;
+  background: #3cc98f;
   border-radius: 2px;
 }
 .oa-posts-container {
@@ -780,7 +795,7 @@
   justify-content: space-between;
 }
 .post-title {
-  font-size: 16px;
+  font-size: 20px;
   color: #1a1a1a;
   font-weight: normal;
   line-height: 1.5;
@@ -883,13 +898,13 @@
   padding: 14px 0;
 }
 .oa-sec-title {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: bold;
   color: #1a1a1a;
   margin-bottom: 10px;
 }
 .oa-sec-text {
-  font-size: 15px;
+  font-size: 19px;
   color: #333;
   line-height: 1.6;
 }
@@ -970,20 +985,20 @@
   border-top: 1px solid #2c2e31;
 }
 .g3-photo-progress {
-  font-size: 13px;
+  font-size: 18px;
   color: #ccc;
 }
 .g3-photo-progress strong {
   color: #ffd54f;
-  font-size: 15px;
+  font-size: 18px;
 }
 .g3-photo-dots {
   display: flex;
-  gap: 6px;
+  gap: 9px;
 }
 .g3-photo-dot {
-  width: 9px;
-  height: 9px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
   background: #555;
 }
@@ -1173,45 +1188,6 @@
   }
 }
 
-/* ---------- 底部提示气泡 ---------- */
-.system-hint-toast {
-  position: absolute;
-  bottom: 70px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  width: 92%;
-  min-height: 48px;
-  align-items: center;
-  justify-content: center;
-  background: #07c160;
-  padding: 12px 16px;
-  border-radius: 8px;
-  color: #ffffff;
-  font-size: 15px;
-  font-weight: 500;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
-  box-sizing: border-box;
-  text-align: center;
-  z-index: 80;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s ease, bottom 0.3s ease;
-}
-.system-hint-toast.show {
-  opacity: 1;
-  bottom: 85px;
-}
-/* 答题面板打开时把气泡移到顶部，避免盖住下方选项 */
-.system-hint-toast.toast-top {
-  top: 56px;
-  bottom: auto;
-}
-.system-hint-toast.toast-top.show {
-  top: 68px;
-  bottom: auto;
-}
-
 /* ---------- 礼花 ---------- */
 .game3-confetti {
   position: absolute;
@@ -1248,8 +1224,11 @@
 .result-popup-card {
   width: 85%;
   max-width: 320px;
-  background: linear-gradient(135deg, #ffffff 0%, #f0f4f3 100%);
+  background: #ffffff;
+  /* 与「选择章节」弹窗同一圈灰边 */
+  border: 6px solid #c4ccd0;
   border-radius: 20px;
+  box-sizing: border-box;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
   display: flex;
   flex-direction: column;
@@ -1274,7 +1253,7 @@
 .success-header h2 {
   margin: 0 0 10px 0;
   color: #00796b;
-  font-size: 24px;
+  font-size: 30px;
   font-weight: bold;
 }
 .success-header svg {
@@ -1295,14 +1274,14 @@
   margin-bottom: 20px;
 }
 .fail-icon {
-  font-size: 45px;
+  font-size: 56px;
   margin-bottom: 10px;
   animation: pulseIcon 1.5s infinite;
 }
 .fail-header h2 {
   margin: 0;
   color: #ff453a;
-  font-size: 22px;
+  font-size: 28px;
   font-weight: bold;
 }
 .popup-divider-fail {
@@ -1313,7 +1292,7 @@
   margin-bottom: 20px;
 }
 .fail-text {
-  font-size: 14px;
+  font-size: 19px;
   color: #555;
   line-height: 1.6;
   text-align: justify;
@@ -1342,50 +1321,69 @@
   gap: 15px;
   width: 100%;
 }
+/* 结算页按钮：做成「开始挑战」同款立体质感（inset 高光 + 实心下沿 + 投影），
+   宽高按开始按钮（约 210×46），颜色保持各按钮原色不变 */
 .ctrl-btn {
-  color: #ffffff;
-  border: none;
-  padding: 14px 20px;
-  border-radius: 25px;
-  font-size: 16px;
-  font-weight: bold;
+  color: #fff;
+  border: 2px solid;
+  padding: 0 16px;
+  min-height: 46px;
+  border-radius: 26px;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.1);
   cursor: pointer;
-  transition: all 0.2s;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
   text-align: center;
-  width: 100%;
+  width: 210px;
+  max-width: 100%;
   box-sizing: border-box;
+  align-self: center;
+}
+.ctrl-btn:active {
+  transform: translateY(3px);
 }
 .retry-fail-btn {
-  background-color: #ff453a;
-  box-shadow: 0 4px 10px rgba(255, 69, 58, 0.3);
+  background-color: #ff8b7b;
+  border-color: #e56858;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 #e56858,
+    0 8px 14px rgba(0, 0, 0, 0.12);
 }
-.retry-fail-btn:hover {
-  background-color: #d32f2f;
-  transform: translateY(-2px);
+.retry-fail-btn:active {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 #e56858,
+    0 3px 6px rgba(0, 0, 0, 0.12);
 }
 .home-fail-btn {
-  background-color: #8e8e93;
-  box-shadow: 0 4px 10px rgba(142, 142, 147, 0.3);
+  background-color: #a3b2c9;
+  border-color: #8091ab;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 #8091ab,
+    0 8px 14px rgba(0, 0, 0, 0.12);
 }
-.home-fail-btn:hover {
-  background-color: #636366;
-  transform: translateY(-2px);
+.home-fail-btn:active {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 #8091ab,
+    0 3px 6px rgba(0, 0, 0, 0.12);
 }
 .card-btn {
-  background-color: #ffb300;
-  box-shadow: 0 4px 10px rgba(255, 179, 0, 0.3);
+  background-color: #ffc233;
+  border-color: #e0a521;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 #e0a521,
+    0 8px 14px rgba(0, 0, 0, 0.12);
 }
-.card-btn:hover {
-  background-color: #ff8f00;
-  transform: translateY(-2px);
+.card-btn:active {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 #e0a521,
+    0 3px 6px rgba(0, 0, 0, 0.12);
 }
 .retry-btn {
-  background-color: #4caf50;
-  box-shadow: 0 4px 10px rgba(76, 175, 80, 0.3);
+  background-color: #5fcf85;
+  border-color: #43ac62;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 #43ac62,
+    0 8px 14px rgba(0, 0, 0, 0.12);
 }
-.retry-btn:hover {
-  background-color: #388e3c;
-  transform: translateY(-2px);
+.retry-btn:active {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 #43ac62,
+    0 3px 6px rgba(0, 0, 0, 0.12);
 }
 
 /* ---------- 通关证书内容（复用成功弹窗卡片） ---------- */
@@ -1420,11 +1418,11 @@
   grid-template-columns: 1fr;
 }
 .choice-bar .choice-btn {
-  background: #07c160;
-  border-color: #07c160;
+  background: #3cc98f;
+  border-color: #3cc98f;
 }
 .choice-bar .choice-btn:active {
-  background: #06ad56;
+  background: #2aab73;
 }
 
 /* ---------- 文章内嵌图片与补充说明 ---------- */
@@ -1451,7 +1449,7 @@
   border-radius: 20px;
   background: rgba(255, 255, 255, 0.12);
   color: #ffd54f;
-  font-size: 13px;
+  font-size: 18px;
   letter-spacing: 0.5px;
 }
 /* 点中红框后仅隐藏外观、保留占位，避免图片因 flex 居中而上移 */
@@ -1527,18 +1525,18 @@
   line-height: 1.4;
   background: #fff;
   color: #222;
-  border: 1px solid #07c160;
+  border: 1px solid #3cc98f;
   transition: background 0.15s, opacity 0.15s;
 }
 .multi-option.mopt-right {
-  background: #07c160;
-  border-color: #07c160;
+  background: #3cc98f;
+  border-color: #3cc98f;
   color: #fff;
   opacity: 1;
 }
 .multi-option.mopt-wrong {
-  background: #ff4d4f;
-  border-color: #ff4d4f;
+  background: #ff8b7b;
+  border-color: #e56858;
   color: #fff;
   opacity: 1;
 }

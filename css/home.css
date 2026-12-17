@@ -508,3 +508,154 @@ header {
     transform: scale(1.12);
   }
 }
+
+/* ============================================
+   新版主页：4×3 立体圆形关卡按钮
+   ============================================ */
+.app-wrapper {
+  min-height: 100vh;
+  min-height: 100dvh;
+  position: relative;
+}
+
+header {
+  padding: max(30px, env(safe-area-inset-top)) 16px 14px;
+}
+
+.title-img {
+  width: 94%;
+  max-height: 118px;
+}
+
+.slogan-card {
+  max-width: 92%;
+  padding: 16px 20px;
+}
+.slogan-card p {
+  font-size: 21px;
+  line-height: 1.55;
+}
+.slogan-card strong {
+  font-size: 23px;
+}
+.slogan-card .slogan-tip {
+  font-size: 21px;
+  color: #ff8f00;
+  margin-top: 12px;
+  font-weight: bold;
+}
+
+.levels-section {
+  position: relative;
+  z-index: 2;
+  padding: 16px 16px calc(36px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px 14px;
+  width: 100%;
+  max-width: 92%;
+  margin: 0 auto;
+}
+
+.level-btn {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border: none;
+  background: transparent;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.level-btn-face {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+/* 未通关的可挑战按钮：轻微呼吸缩放（已通关 / 锁定保持静止） */
+.level-btn.unlocked:not(.completed) {
+  animation: levelBreathe 2.4s ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes levelBreathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+/* 已通关（绿色）与锁定（灰色）按钮保持静止，避免残留旧动画 */
+.level-btn.unlocked.completed,
+.level-btn.locked,
+.level-btn.unlocked.completed .level-btn-face,
+.level-btn.locked .level-btn-face {
+  animation: none !important;
+}
+
+/* 已解锁：黄色圆钮，高光 + 实心厚度 + 投影（质感同「再次挑战」） */
+.level-btn.unlocked .level-btn-face {
+  font-size: clamp(30px, 8.5vw, 42px);
+  color: #fff;
+  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.12);
+  border: 2px solid #f0b400;
+  background-color: #ffd54f;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 3px 0 #f0b400,
+    0 6px 0 #dc9900, 0 10px 16px rgba(120, 70, 0, 0.28);
+}
+.level-btn.unlocked:active .level-btn-face {
+  transform: translateY(5px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 1px 0 #dc9900,
+    0 2px 0 #dc9900, 0 4px 7px rgba(120, 70, 0, 0.25);
+}
+
+/* 已通关的解锁按钮：绿色圆钮（同样高光 + 厚度质感） */
+.level-btn.unlocked.completed .level-btn-face {
+  background-color: #81c784;
+  border-color: #66bb6a;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 3px 0 #66bb6a,
+    0 6px 0 #4caf50, 0 10px 16px rgba(27, 94, 32, 0.28);
+}
+.level-btn.unlocked.completed:active .level-btn-face {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 1px 0 #4caf50,
+    0 2px 0 #4caf50, 0 4px 7px rgba(27, 94, 32, 0.25);
+}
+
+/* 未解锁：灰色圆钮 + 锁图标，不可点击（同样高光 + 厚度，配色不变） */
+.level-btn.locked {
+  cursor: not-allowed;
+}
+.level-btn.locked .level-btn-face {
+  font-size: clamp(24px, 7vw, 34px);
+  color: #78909c;
+  border: 2px solid #cfcfcf;
+  background-color: #e0e0e0;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), 0 3px 0 #cfcfcf,
+    0 6px 0 #b0b0b0, 0 10px 16px rgba(60, 70, 80, 0.22);
+}
+/* 锁图标 🔒 本身是彩色 emoji，置灰使其与灰色圆钮一致 */
+.lock-face {
+  filter: grayscale(100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-btn.unlocked:not(.completed) {
+    animation: none !important;
+  }
+}

@@ -29,9 +29,6 @@ function handleChoice(val) {
       store.state.groupName = "相亲相爱一家人 (26)";
     }, 7000);
     store.setGameTimeout(() => {
-      store.triggerHint("❌ 你被管理员移出“相亲相爱一家人”！");
-    }, 8500);
-    store.setGameTimeout(() => {
       store.showResult(
         "fail",
         "辟谣失败",
@@ -55,15 +52,9 @@ function handleChoice(val) {
     store.setGameTimeout(() => {
       store.pushMessage({
         sender: "二大爷",
-        text: "😅 哎哟，现在这些公众号真缺德，我马上把它撤回来。",
+        text: "😅 哎哟，现在这些公众号真缺德。",
       });
     }, 4000);
-    store.setGameTimeout(() => {
-      store.hideMessageByKeyword("二大爷", "", true);
-    }, 5500);
-    store.setGameTimeout(() => {
-      store.hideMessageByKeyword("二大爷", "震惊！漓江出现了变异巨兽");
-    }, 7000);
     store.setGameTimeout(() => {
       store.pushMessage({
         sender: "老爸",
@@ -77,13 +68,10 @@ function handleChoice(val) {
       });
     }, 10000);
     store.setGameTimeout(() => {
-      store.triggerHint("✅ 有理有据，成功辟谣！");
-    }, 12000);
-    store.setGameTimeout(() => {
       store.state.currentLevel = 2;
       store.playScript(GAME_STORY.level2_opening, () => {
-        store.triggerHint("去看看三姑发的促销链接吧~", 2000);
         store.state.flaws.taobao.isOpen = true;
+        scheduleChatLinkGuide("taobao");
       });
     }, 14500);
   }
@@ -137,9 +125,6 @@ function handleChoice(val) {
       });
     }, 4000);
     store.setGameTimeout(() => {
-      store.hideMessageByKeyword("三姑", "taoobaoo-vip-free");
-    }, 6000);
-    store.setGameTimeout(() => {
       store.pushMessage({ sender: "三表姐", text: "幸好我还没填！😰" });
     }, 8000);
     store.setGameTimeout(() => {
@@ -153,13 +138,10 @@ function handleChoice(val) {
       });
     }, 12000);
     store.setGameTimeout(() => {
-      store.triggerHint("✅ 成功保住了三姑的钱袋子！");
-    }, 15000);
-    store.setGameTimeout(() => {
       store.state.currentLevel = 3;
       store.playScript(GAME_STORY.level3_opening, () => {
-        store.triggerHint("去看看老爸发的视频会议链接吧~", 2000);
         store.state.flaws.facetime.isOpen = true;
+        scheduleChatLinkGuide("facetime");
       });
     }, 17500);
   }
@@ -216,9 +198,6 @@ function handleChoice(val) {
       });
     }, 5000);
     store.setGameTimeout(() => {
-      store.hideMessageByKeyword("老爸", "视频会议");
-    }, 6500);
-    store.setGameTimeout(() => {
       store.pushMessage({
         sender: "老爸",
         text: "辖区的民警同志给我打电话了，刚刚那个果然是诈骗！",
@@ -245,9 +224,6 @@ function handleChoice(val) {
         text: "以后还是要多多学习，遇到这种事就能分辨出来了！🤭",
       });
     }, 18500);
-    store.setGameTimeout(() => {
-      store.triggerHint("✅ 成功守住老爸的隐私和钱包！");
-    }, 21500);
     store.setGameTimeout(() => {
       store.showResult(
         "success",
