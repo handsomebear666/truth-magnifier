@@ -53,14 +53,14 @@ const GAME_STORY = {
     title: "大家都有点心动，此时你：",
     options: [
       { label: "买！这种高科技错过就没了！", value: "buy" },
-      { label: "先别急，咱们先仔细看一看", value: "wait" },
+      { label: "别急，咱们先仔细看看", value: "wait" },
     ],
   },
   // 分支 A（冲动线）
   openingBuy: {
     failTitle: "上当受骗了！",
     failText:
-      "大家团购了“量子理疗仪”，结果用了一个月，除了钱包变瘦，血压和血糖一点没变。客服还从“健康顾问”变成了“已读不回”。",
+      "大家团购了“量子理疗仪”，结果用了一个月，除了钱包变瘦，血压和血糖一点没变。\n客服还从“健康顾问”变成了“已读不回”。",
     chat: [
       {
         sender: "我",
@@ -72,7 +72,7 @@ const GAME_STORY = {
       {
         sender: "老周",
         avatar: "uncle",
-        text: "好嘞，我先把专利号发群里，大家准备下单！",
+        text: "好嘞，我先把团购链接发群里，大家准备下单！",
         extraClass: "fail-msg",
       },
     ],
@@ -268,22 +268,15 @@ const GAME_STORY = {
       sender: "我",
       avatar: "me",
       isMe: true,
-      text: "专利和械字号不能只看盒子上印了什么",
+      text: "专利和械字号不能只看盒子上印了什么，得去官方平台核实才行！",
       delay: 8000,
     },
-    {
-      sender: "我",
-      avatar: "me",
-      isMe: true,
-      text: "得去官方平台核实才行！",
-      delay: 10000,
-    },
+
   ],
   // 题目一答对后剧情（含专利截图）
   level3Correct: [
-    { sender: "我", isMe: true, text: "查专利要去国家知识产权局官方专利检索系统" },
-    { sender: "我", isMe: true, text: "是由国家知识产权局主办并维护的官方专利信息服务平台" },
-    { sender: "我", isMe: true, text: "而且是免费的！" },
+    { sender: "我", isMe: true, text: "查专利要去国家知识产权局官方专利检索系统。" },
+    { sender: "我", isMe: true, text: "这是由国家知识产权局主办并维护的官方专利信息服务平台，而且是免费的！" },
     { sender: "老周", avatar: "uncle", text: "学到了，我去这个平台找找这个专利看看" },
     {
       sender: "老周",
@@ -333,11 +326,9 @@ const GAME_STORY = {
   level3End: [
     { sender: "刘姨", avatar: "aunt", text: "唉，居然是骗人的" },
     { sender: "刘姨", avatar: "aunt", text: "我们差点就上当受骗了！" },
-    { sender: "老周", avatar: "uncle", text: "是啊，多亏了小澄" },
-    { sender: "老周", avatar: "uncle", text: "要不然我看到盒子上的专利号和器械号就直接买了" },
+    { sender: "老周", avatar: "uncle", text: "是啊，多亏了小澄，要不然我看到盒子上的专利号和器械号就直接买了" },
     { sender: "梅姨", avatar: "aunt_zhang", text: "可不是嘛，我看还有这么厉害的专家" },
-    { sender: "梅姨", avatar: "aunt_zhang", text: "要不是小澄帮我们看清了骗局" },
-    { sender: "梅姨", avatar: "aunt_zhang", text: "我们怕是要给骗子交学费咯！🤭" },
+    { sender: "梅姨", avatar: "aunt_zhang", text: "要不是小澄帮我们看清了骗局，我们怕是要给骗子交学费咯！🤭" },
   ],
 
   // ============================================================

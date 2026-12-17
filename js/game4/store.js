@@ -216,6 +216,7 @@ function createStore() {
     groupName: GAME_STORY.title,
     level: 0, // 0 开场 / 1 健康谣言 / 2 假通知 / 3 气象谣言 / 4 通关
     scriptPlaying: false, // 剧情自动播放中：提示按钮只提示先看看聊天，不剧透后续操作
+    awaitingContinue: false, // 章节卡点：本章剧情播完，等点任意位置才进下一章
     overlay: "none", // none | inspect | certificate | fail
     inspectLevel: 0, // 当前正在核查的关卡号
     foundFlaws: [], // 当前截图已找到的破绽 id
@@ -230,6 +231,7 @@ function createStore() {
   };
 
   let timers = [];
+  let pendingContinue = null;
   const listeners = new Set();
   const subscribe = (fn) => listeners.add(fn);
   const notify = () => listeners.forEach((fn) => fn());
@@ -248,6 +250,8 @@ function createStore() {
     timers.forEach((timer) => clearTimeout(timer));
     timers = [];
     state.scriptPlaying = false;
+    state.awaitingContinue = false;
+    pendingContinue = null;
   };
 
   // ----- 音频控制 -----
@@ -281,6 +285,7 @@ function createStore() {
     state.messages = [];
     state.groupName = GAME_STORY.title;
     state.level = 0;
+    state.awaitingContinue = false;
     state.overlay = "none";
     state.inspectLevel = 0;
     state.foundFlaws = [];
@@ -312,10 +317,22 @@ function createStore() {
     notify();
   };
   // 把前置章节剧情一次性铺成聊天记录（静音、无动画），用于「选择章节」从中间开始
+  // 注意：剧情里的 avatar 是 key（如 "majie"），必须像 playScript 一样转成 ASSETS.AVATARS 路径，
+  // 否则铺出来的历史消息头像 src 是 "majie" 这种无效值，图片全部裂开不显示。
   const seedHistory = (scriptArray) => {
     scriptArray.forEach((item) => {
       if (item.type === "toast") return; // 提示气泡不入聊天记录
-      pushMessage(item, true);
+      pushMessage(
+        {
+          ...item,
+          // 和 playScript 一致：imageKey 转成真实图片路径，否则选章节铺前置剧情时图片只剩占位卡
+          image: item.imageKey && ASSETS.IMAGES[item.imageKey]
+            ? ASSETS.IMAGES[item.imageKey]
+            : item.image,
+          avatar: item.avatar && ASSETS.AVATARS[item.avatar] ? ASSETS.AVATARS[item.avatar] : item.avatar,
+        },
+        true,
+      );
     });
   };
 
@@ -349,6 +366,22 @@ function createStore() {
       state.scriptPlaying = false;
       if (onComplete) onComplete();
     }, maxDelay + SCRIPT_TAIL);
+  };
+
+  // 章节卡点：本章剧情播完，停住等点任意位置才进入下一章
+  const gateBeforeChapter = (callback) => {
+    pendingContinue = callback;
+    state.awaitingContinue = true;
+    notify();
+  };
+  const continueScript = () => {
+    if (!state.awaitingContinue || typeof pendingContinue !== "function") return false;
+    const cb = pendingContinue;
+    pendingContinue = null;
+    state.awaitingContinue = false;
+    notify();
+    cb();
+    return true;
   };
 
   // ----- 覆盖层 -----
@@ -429,6 +462,8 @@ function createStore() {
     pushMessage,
     seedHistory,
     playScript,
+    gateBeforeChapter,
+    continueScript,
     openOverlay,
     closeOverlay,
     openFail,

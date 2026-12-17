@@ -31,6 +31,11 @@ function dialogueHtml() {
         <div class="dialogue-text" id="dialogue-text"></div>
         <div class="next-indicator" id="next-indicator" style="display:none">▼</div>
       </div>
+    </div>
+    <!-- 剧情等待点击推进：game1 章节闸门同款「点击屏幕继续」提示（右上角红框处） -->
+    <div class="g2-tap-hint" id="g2-tap-hint">
+      <img class="gate-hand" src="assets/common/guide-hand.svg" alt="" />
+      <span class="gate-label">点击屏幕继续</span>
     </div>`;
 }
 

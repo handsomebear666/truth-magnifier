@@ -865,6 +865,12 @@
   flex-direction: column;
   overflow: hidden;
 }
+/* 真张大姐资料页的破绽确认框高亮区域 */
+.real-profile-flaw-area {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
 .page-profile-real .wechat-header {
   height: 50px;
   background: #ffffff;

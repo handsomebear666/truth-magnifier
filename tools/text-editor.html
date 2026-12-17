@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>真相放大镜 · 文本编辑器</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6f9;color:#263238;font-size:14px}
+  header{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid #e3e8ef;padding:14px 20px;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+  .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  h1{font-size:19px;margin:0 14px 0 0;color:#1b5e20}
+  .sub{color:#789;font-size:12px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .tab{padding:6px 14px;border:1px solid #d7dee7;border-radius:18px;background:#fff;cursor:pointer;font-size:13px;color:#546}
+  .tab.active{background:#2e7d32;color:#fff;border-color:#2e7d32}
+  .tab .cnt{opacity:.7;font-size:11px;margin-left:4px}
+  .tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+  input[type=search],select{padding:7px 10px;border:1px solid #d7dee7;border-radius:8px;font-size:13px;outline:none}
+  input[type=search]{flex:1;min-width:180px}
+  button{padding:7px 14px;border:none;border-radius:8px;cursor:pointer;font-size:13px}
+  .btn-save{background:#2e7d32;color:#fff;font-weight:600}
+  .btn-save:disabled{background:#a5d6a7;cursor:not-allowed}
+  .btn-filter{background:#e8f5e9;color:#2e7d32;border:1px solid #a5d6a7}
+  .info{color:#888;font-size:12px;margin-left:auto}
+  main{padding:14px 20px 60px;max-width:1100px;margin:0 auto}
+  .item{background:#fff;border:1px solid #e3e8ef;border-radius:10px;padding:12px 14px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start}
+  .item.changed{border-color:#66bb6a;background:#f1f8f2}
+  .item .meta{flex:0 0 150px;color:#889;font-size:11px;line-height:1.6;word-break:break-all}
+  .item .meta b{color:#2e7d32;display:block;font-size:12px}
+  .item textarea{flex:1;min-height:46px;padding:8px 10px;border:1px solid #d7dee7;border-radius:8px;font-size:14px;font-family:inherit;resize:vertical;line-height:1.5;outline:none}
+  .item textarea:focus{border-color:#66bb6a}
+  .item .orig{flex:0 0 200px;color:#999;font-size:12px;line-height:1.5;max-height:70px;overflow:auto;background:#fafbfc;padding:6px;border-radius:6px}
+  .loading{text-align:center;padding:40px;color:#889}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#263238;color:#fff;padding:12px 22px;border-radius:24px;font-size:14px;z-index:99;opacity:0;transition:opacity .25s}
+  .toast.show{opacity:1}
+  .empty{text-align:center;color:#aaa;padding:40px}
+  @media(max-width:700px){.item{flex-direction:column}.item .meta{flex:auto}.item .orig{flex:auto;max-height:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>📝 真相放大镜 · 文本编辑器</h1>
+    <span class="sub">改完点保存 → 自动写回项目文件，游戏页刷新即生效</span>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="tools">
+    <input type="search" id="search" placeholder="搜索文本（支持正则）…">
+    <select id="fileFilter"><option value="">全部文件</option></select>
+    <button class="btn-filter" id="onlyChanged">只看已修改</button>
+    <button class="btn-save" id="save" disabled>💾 保存修改 (<span id="dirtyCount">0</span>)</button>
+    <span class="info" id="info">加载中…</span>
+  </div>
+</header>
+<main id="list"><div class="loading">正在读取文本…</div></main>
+<div class="toast" id="toast"></div>
+<script>
+const CATS=[["game1","game1 家庭保卫战"],["game2","game2 真假张阿姨"],["game3","game3 神奇理疗仪"],["game4","game4 邻里节风波"],["level","关卡/章节名"],["cards","知识卡片"],["home","首页"]];
+let all=[],curCat="game1",dirty=new Map(),onlyChanged=false;
+let editorVersion=null,skipNextVersion=false;
+const $=s=>document.querySelector(s);
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200)}
+function init(){
+  const tabs=$("#tabs");
+  tabs.innerHTML=CATS.map(([k,n])=>`<button class="tab ${k===curCat?'active':''}" data-cat="${k}">${n}</button>`).join("");
+  tabs.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{curCat=b.dataset.cat;dirty.clear();updateDirty();render()});
+  $("#search").oninput=render;
+  $("#fileFilter").onchange=render;
+  $("#onlyChanged").onclick=()=>{onlyChanged=!onlyChanged;$("#onlyChanged").textContent=onlyChanged?"显示全部":"只看已修改";render()};
+  $("#save").onclick=save;
+}
+function load(silent){
+  fetch("/api/texts").then(r=>r.json()).then(d=>{
+    if(!d.ok){if(!silent)toast("加载失败:"+d.error);return}
+    all=d.items;
+    $("#info").textContent=`共 ${d.count} 条文本`+(silent?" · 已自动同步最新":"");
+    const files=[...new Set(all.map(i=>i.file))].sort();
+    const ff=$("#fileFilter").value;
+    $("#fileFilter").innerHTML='<option value="">全部文件</option>'+files.map(f=>`<option value="${f}">${f.split("/").pop()}</option>`).join("");
+    if(files.includes(ff))$("#fileFilter").value=ff;
+    // 静默刷新时：丢弃已不存在于源码的 dirty 项（说明该项被外部改过了），其余保留
+    if(silent&&dirty.size){
+      const ids=new Set(all.map(i=>i.id));
+      let dropped=0;
+      for(const id of [...dirty.keys()]){if(!ids.has(id)){dirty.delete(id);dropped++}}
+      if(dropped)toast(`⚠️ ${dropped} 条正在修改的文本已变化，已重新载入`);
+      updateDirty();
+    }
+    render();
+  }).catch(e=>{if(!silent)toast("加载失败:"+e.message)});
+}
+// 版本轮询：源码文件（含文本）变化时自动重新拉取最新列表
+function pollVersion(){
+  fetch("/__version?t="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{
+    if(editorVersion===null){editorVersion=v;return}
+    if(v!==editorVersion){
+      editorVersion=v;
+      if(skipNextVersion){skipNextVersion=false;return} // 自己保存引起的版本变化，跳过
+      if(dirty.size){toast("⚠️ 源码有更新，但你还有未保存修改，请手动刷新页面后再同步")}
+      else load(true);
+    }
+  }).catch(()=>{});
+}
+function render(){
+  let q=$("#search").value.trim();let re=null;
+  if(q){try{re=new RegExp(q,"i")}catch(e){re=null}}
+  const ff=$("#fileFilter").value;
+  const list=all.filter(i=>i.category===curCat)
+    .filter(i=>!ff||i.file===ff)
+    .filter(i=>!re||re.test(i.value)||re.test(i.context))
+    .filter(i=>!onlyChanged||dirty.has(i.id));
+  if(!list.length){$("#list").innerHTML='<div class="empty">没有匹配的文本</div>';return}
+  $("#list").innerHTML=list.map(i=>`
+    <div class="item ${dirty.has(i.id)?'changed':''}" data-id="${i.id}">
+      <div class="meta"><b>${i.file.split("/").pop()}</b>行 ${i.line} · 列 ${i.col}<br>${escapeHtml(i.context.slice(0,60))}</div>
+      <textarea data-id="${i.id}" spellcheck="false">${escapeHtml(dirty.has(i.id)?dirty.get(i.id):i.value)}</textarea>
+      <div class="orig"><b style="color:#aaa">原文</b><br>${escapeHtml(i.value.slice(0,140))}</div>
+    </div>`).join("");
+  $("#list").querySelectorAll("textarea").forEach(ta=>{
+    ta.oninput=()=>{
+      const id=ta.dataset.id,orig=all.find(x=>x.id===id);
+      if(ta.value===orig.value)dirty.delete(id);else dirty.set(id,ta.value);
+      ta.closest(".item").classList.toggle("changed",dirty.has(id));updateDirty();
+    };
+  });
+}
+function escapeHtml(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function updateDirty(){$("#dirtyCount").textContent=dirty.size;$("#save").disabled=dirty.size===0}
+function save(){
+  const edits=[...dirty.entries()].map(([id,value])=>({id,value}));
+  $("#save").disabled=true;$("#save").textContent="保存中…";
+  fetch("/api/texts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({edits})})
+    .then(r=>r.json()).then(d=>{
+      const ok=d.results.filter(x=>x.ok).length,fail=d.results.filter(x=>!x.ok);
+      if(ok){
+        skipNextVersion=true; // 自己保存也会改 version，避免紧接着又自动重载一次
+        dirty.clear();updateDirty();
+        all=all.map(i=>{const r=d.results.find(x=>x.id===i.id);return r&&r.ok?{...i,value:edits.find(e=>e.id===i.id).value,context:""}:i});
+        render();toast(`✅ 已保存 ${ok} 条，游戏页刷新即生效`);
+      }
+      if(fail.length)toast(`⚠️ ${fail.length} 条失败：`+fail[0].error);
+    }).catch(e=>toast("保存失败:"+e.message))
+    .finally(()=>{$("#save").textContent="💾 保存修改 ("+dirty.size+")";$("#save").disabled=dirty.size===0});
+}
+init();load();
+setInterval(pollVersion,1000);
+</script>
+</body>
+</html>

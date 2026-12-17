@@ -26,11 +26,12 @@ function playClickSfx() {
 }
 
 // 带音效的跳转：先让短促的点击声响起，再用 replace 切换页面。
-// 用 replace 而非 href，保证浏览器历史栈始终只有当前一页——回到主页后按手机返回键直接退出网页。
+// 用 replace 而非 href，避免页面间互相压栈；页面内的逐层返回由 AppBack 接管。
+// 回到主页（index.html）后没有返回哨兵，按手机返回键会直接退出网页。
 function gotoWithSfx(url, delay = 180) {
   playClickSfx();
   setTimeout(() => {
-    window.location.replace(url);
+    AppBack.navigate(url);
   }, delay);
 }
 
@@ -168,7 +169,7 @@ async function enterGame(game) {
 
   clearTimeout(overlayTimer);
   updatePreloadProgress(1);
-  window.location.replace(page);
+  AppBack.navigate(page);
 }
 
 function renderHeader() {

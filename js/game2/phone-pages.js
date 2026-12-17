@@ -90,8 +90,7 @@ function officialAccountHtml(state) {
           <img
             src="${ASSETS.ICONS.icon_back}"
             class="at-icon"
-            data-action="nav"
-            data-page="oa-profile"
+            data-action="back-page"
             alt="返回"
           />
           <div class="oa-grey-right">
@@ -149,7 +148,7 @@ function officialAccountHtml(state) {
     <div class="wechat-page page-official-account" style="background: #f7f7f7">
       <div style="height: 100%; display: flex; flex-direction: column">
         <div class="wechat-header" style="background: #ffffff; border-bottom: none">
-          <div class="wechat-header-left" data-action="nav" data-page="chat">
+          <div class="wechat-header-left" data-action="back-page">
             <img src="${ASSETS.ICONS.icon_back}" class="header-icon icon-back" style="filter: brightness(0)" alt="" />
           </div>
           <div class="wechat-header-right">
@@ -250,7 +249,7 @@ function profileFakeHtml(state) {
   return `
     <div class="wechat-page page-profile-fake" style="background: #ededed; z-index: 100">
       <div class="wechat-header" style="background: #ffffff; border-bottom: none">
-        <div class="wechat-header-left" data-action="nav" data-page="chat">
+        <div class="wechat-header-left" data-action="back-page">
           <img src="${ASSETS.ICONS.icon_back}" class="header-icon icon-back" style="filter: brightness(0)" alt="" />
         </div>
         <div class="wechat-header-right" data-action="open-action-sheet">
@@ -267,7 +266,7 @@ function profileFakeHtml(state) {
         </div>
       </div>
 
-      <div class="profile-row-card flaw-row" data-action="nav" data-page="fake-moments">
+      <div class="profile-row-card flaw-row ${state.foundFlawsL3.includes("moments") ? "flaw-exposed" : ""}" data-action="nav" data-page="fake-moments">
         <span class="row-label">朋友圈</span>
         <span class="row-content" style="color: #999; font-size: 13px">[广告] 惊天福利...</span>
         <span class="row-arrow">></span>
@@ -290,7 +289,7 @@ function profileRealHtml(state) {
   return `
     <div class="wechat-page page-profile-real">
       <div class="wechat-header">
-        <div class="wechat-header-left" data-action="nav" data-page="search">
+        <div class="wechat-header-left" data-action="back-page">
           <img src="${ASSETS.ICONS.icon_back}" class="header-icon icon-back" alt="" />
         </div>
         <div class="wechat-header-right">
@@ -298,6 +297,7 @@ function profileRealHtml(state) {
         </div>
       </div>
 
+      <div class="real-profile-flaw-area">
       <div class="profile-top-card flaw-row ${state.foundFlawsL3.includes("auntZhangProfile") ? "flaw-exposed" : ""}" data-action="l3" data-type="auntZhangProfile">
         <img src="${ASSETS.AVATARS.aunt_zhang}" class="profile-avatar" alt="" />
         <div class="profile-info">
@@ -336,6 +336,7 @@ function profileRealHtml(state) {
           音视频通话
         </div>
       </div>
+      </div>
     </div>`;
 }
 
@@ -346,7 +347,7 @@ function fakeMomentsHtml(state) {
   return `
     <div class="wechat-page page-fake-moments" style="background: #ffffff; z-index: 105">
       <div class="wechat-header" style="background: transparent; position: absolute; border: none; z-index: 106">
-        <div class="wechat-header-left" data-action="nav" data-page="fake-profile">
+        <div class="wechat-header-left" data-action="back-page">
           <img src="${ASSETS.ICONS.icon_back}" class="header-icon icon-back" alt="" />
         </div>
       </div>
@@ -396,7 +397,7 @@ function groupDetailHtml(settings) {
   return `
     <div class="wechat-page page-group-detail">
       <div class="wechat-header">
-        <div class="header-left" data-action="nav" data-page="chat">
+        <div class="header-left" data-action="back-page">
           <img src="${ASSETS.ICONS.icon_back}" class="svg-icon icon-back" alt="back" />
         </div>
         <div class="header-title">
@@ -530,7 +531,7 @@ function groupSearchHtml(state) {
           <img src="${ASSETS.ICONS.icon_search}" class="search-icon" alt="" />
           <input type="text" class="search-input" value="张大姐" readonly />
         </div>
-        <div class="search-back" data-action="nav" data-page="group-detail">
+        <div class="search-back" data-action="back-page">
           取消
         </div>
       </div>

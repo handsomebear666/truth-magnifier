@@ -14,13 +14,17 @@
 // ============================================================
 
 const HAND_IMG = "assets/common/guide-hand.svg";
-const CONFIRM_IMG = "assets/common/confirm-icon.svg";
+const CONFIRM_IMG = "assets/common/checkmark-white.svg";
 const CLOSE_IMG = "assets/common/close-icon.svg";
 
 const GuideTip = (() => {
   let root = null;
   let state = null; // { targetEl, opts, holeEl }
   let onScrollOrResize = null;
+  let hiddenTargetEl = null; // 回看已找到破绽时临时去掉红框样式的目标（聚光期间只显示聚光，确定后恢复红框）
+  let hiddenTargetClasses = null; // 被临时移除的红框 class 列表，关闭时恢复
+  let followRaf = null; // 聚光期间持续跟随目标位置的 rAF（应对 overlay 入场动画等导致的位移）
+  let lastFollowRect = null;
 
   // 播放按钮点击音效（复用各游戏的 store.playSound("click")；各游戏 store 为全局 const）
   function playClickSound() {
@@ -35,6 +39,78 @@ const GuideTip = (() => {
     } catch (e) {}
   }
 
+  // ===== 首次点击破绽的庆祝动效：礼花 + 星星 + 「发现破绽」大字（在破绽附近，智能避开确认框） =====
+  function playCelebrate(targetEl, panelEl) {
+    if (!targetEl || !targetEl.getBoundingClientRect) return;
+    const r = targetEl.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    // 大字宽约 136px（半宽 68 + 16 边距），中心限制在安全范围，避免左右被裁
+    const safeX = 84;
+    const cx = Math.max(safeX, Math.min(vw - safeX, r.left + r.width / 2));
+    // 大字放在「破绽目标」与「确认框」两者中更靠上的那个的上方，
+    // 既不挡破绽内容，也不挡确认框，同时贴近破绽附近。
+    let topMost = r.top;
+    if (panelEl && panelEl.getBoundingClientRect) {
+      topMost = Math.min(topMost, panelEl.getBoundingClientRect().top);
+    }
+    let cy = Math.max(34, Math.min(vh - 34, topMost - 34));
+    const layer = document.createElement("div");
+    layer.className = "gtip-celebrate";
+    // 大字：破绽位置上方
+    const label = document.createElement("div");
+    label.className = "gtip-celebrate-label";
+    label.textContent = "发现破绽";
+    label.style.left = cx + "px";
+    label.style.top = cy + "px";
+    layer.appendChild(label);
+    // 粒子：星星 + 彩色礼花点，从中心向外爆开
+    const stars = ["✦", "✦", "✦", "★", "✦", "★", "✦", "★"];
+    const colors = ["#ffd54f", "#ff7043", "#4fc3f7", "#81c784", "#ba68c8", "#fff"];
+    for (let i = 0; i < 28; i++) {
+      const p = document.createElement("span");
+      const isStar = i % 2 === 0;
+      p.className = "gtip-celebrate-particle " + (isStar ? "star" : "dot");
+      p.textContent = isStar ? stars[i % stars.length] : "";
+      const ang = (Math.PI * 2 * i) / 28 + (Math.random() * 0.3);
+      const dist = 70 + Math.random() * 90;
+      const dx = Math.cos(ang) * dist;
+      const dy = Math.sin(ang) * dist;
+      p.style.left = cx + "px";
+      p.style.top = cy + "px";
+      p.style.setProperty("--dx", dx + "px");
+      p.style.setProperty("--dy", dy + "px");
+      p.style.setProperty("--rot", Math.round(Math.random() * 360 - 180) + "deg");
+      if (!isStar) p.style.background = colors[i % colors.length];
+      layer.appendChild(p);
+    }
+    document.body.appendChild(layer);
+    // 与 CSS 动画时长（大字 2.2s）匹配，动画播完再移除
+    setTimeout(() => layer.remove(), 2400);
+  }
+
+  // 「发现破绽」确认框点「确定」时，组件已播一声音效，而各游戏业务回调
+  // （doReveal / doFindFlaw / triggerL*Debunk 等）里通常还会再播一声，导致连续两声。
+  // 这里在执行业务回调期间临时吞掉重复的 click 音效，回调结束即还原，不改任何游戏代码。
+  // 注意：业务回调可能含 setTimeout 延时动作，click 只在同步阶段吞；延时里的音效属后续反馈，保留。
+  function runConfirmCallback(cb) {
+    if (typeof cb !== "function") return;
+    if (typeof store === "undefined" || !store || typeof store.playSound !== "function") {
+      cb();
+      return;
+    }
+    const original = store.playSound;
+    store.playSound = function (type) {
+      if (type === "click") return; // 组件已经播过，吞掉业务回调里的这一声
+      return original.apply(this, arguments);
+    };
+    try {
+      cb();
+    } finally {
+      store.playSound = original;
+    }
+  }
+
   function ensureRoot() {
     if (root) return root;
     root = document.createElement("div");
@@ -42,21 +118,37 @@ const GuideTip = (() => {
     root.id = "gtip-root";
     root.innerHTML = `
       <div class="gtip-blocker" id="gtip-blocker"></div>
-      <div class="gtip-hole" id="gtip-hole"><div class="gtip-ring"></div></div>
+      <!-- 暗化层用 SVG mask 挖洞（比 clip-path 可靠，多洞不会出三角形） -->
+      <svg class="gtip-dim" id="gtip-dim" width="100%" height="100%" preserveAspectRatio="none">
+        <defs>
+          <mask id="gtip-holes-mask">
+            <rect x="0" y="0" width="100%" height="100%" fill="#fff" />
+          </mask>
+        </defs>
+        <rect x="0" y="0" width="100%" height="100%" fill="rgba(0,0,0,0.62)" mask="url(#gtip-holes-mask)" />
+      </svg>
+      <div class="gtip-holes" id="gtip-holes"></div>
       <img class="gtip-hand" id="gtip-hand" src="${HAND_IMG}" alt="" />
       <div class="gtip-panel" id="gtip-panel">
         <span class="gtip-text" id="gtip-text"></span>
+        <!-- 确定按钮绝对定位到对话框右下角、半挂在外面（不影响文字排布） -->
         <button class="gtip-confirm" id="gtip-confirm" aria-label="确定"><img src="${CONFIRM_IMG}" alt="确定" /></button>
       </div>
       <button class="gtip-close" id="gtip-close" aria-label="关闭提示">
-        <span>关闭</span><img src="${CLOSE_IMG}" alt="" />
+        <span>关闭提示</span><img src="${CLOSE_IMG}" alt="" />
       </button>
     `;
     document.body.appendChild(root);
 
-    // 点暗区不做任何事（只拦截，不关闭）
+    // 暗区：普通提示只拦截；「任意位置可点」模式（剧情对话）则等同点击目标
     root.querySelector("#gtip-blocker").addEventListener("click", (e) => {
       e.stopPropagation();
+      const s = state;
+      if (s && s.opts.mode === "anyClick" && typeof s.opts.onTargetClick === "function") {
+        playClickSound();
+        hide();
+        s.opts.onTargetClick();
+      }
     });
 
     // 关闭按钮：只关闭本次提示；onClose 回调由调用方决定是否重新计时
@@ -64,8 +156,14 @@ const GuideTip = (() => {
     root.querySelector("#gtip-close").addEventListener("click", (e) => {
       e.stopPropagation();
       const s = state;
-      hide();
-      if (s && s.opts && typeof s.opts.onClose === "function") s.opts.onClose();
+      const btn = e.currentTarget;
+      if (btn.classList.contains("pressing")) return;
+      btn.classList.add("pressing");
+      setTimeout(() => {
+        btn.classList.remove("pressing");
+        hide();
+        if (s && s.opts && typeof s.opts.onClose === "function") s.opts.onClose();
+      }, 150);
     });
 
     // 确定按钮：先播放按下动画（约 180ms），动画播完再关闭对话框并执行回调
@@ -79,7 +177,9 @@ const GuideTip = (() => {
       setTimeout(() => {
         btn.classList.remove("pressing");
         hide();
-        if (s && s.opts && typeof s.opts.onConfirm === "function") s.opts.onConfirm();
+        if (s && s.opts && typeof s.opts.onConfirm === "function") {
+          runConfirmCallback(s.opts.onConfirm);
+        }
       }, 180);
     });
 
@@ -88,37 +188,136 @@ const GuideTip = (() => {
     };
     window.addEventListener("resize", onScrollOrResize);
     window.addEventListener("scroll", onScrollOrResize, true);
+    // 页面跳转 / 手机返回键：自动关闭聚光层，避免确认框残留在别的界面上
+    window.addEventListener("popstate", () => hide());
+    window.addEventListener("pagehide", () => hide());
     return root;
+  }
+
+  // 目标带持续动画（如右上角群聊按钮上下浮动）时，getBoundingClientRect 取到的是
+  // 动画瞬时位置。冻结跟随模式下用「无动画基准位置」：把 transform 的平移量扣掉，
+  // 这样高亮框/提示框固定在按钮的原始布局位置，不随按钮一起跳动。
+  function targetTransformOffset(target) {
+    const cs = window.getComputedStyle(target).transform;
+    if (!cs || cs === "none") return { x: 0, y: 0 };
+    const m = cs.match(/matrix\(([^)]+)\)/);
+    if (!m) return { x: 0, y: 0 };
+    const v = m[1].split(",").map((x) => parseFloat(x));
+    return v.length >= 6 && isFinite(v[4]) && isFinite(v[5])
+      ? { x: v[4], y: v[5] }
+      : { x: 0, y: 0 };
+  }
+  function targetBaseRect(target) {
+    const r = target.getBoundingClientRect();
+    const out = { left: r.left, top: r.top, width: r.width, height: r.height, right: r.right, bottom: r.bottom };
+    const tr = targetTransformOffset(target);
+    out.left -= tr.x;
+    out.right -= tr.x;
+    out.top -= tr.y;
+    out.bottom -= tr.y;
+    return out;
   }
 
   // 计算高亮框及手指、提示框位置
   function position(s) {
     const target = s.targetEl;
     if (!target || !target.getBoundingClientRect) return;
-    const r = target.getBoundingClientRect();
-    // 高亮白框只比目标外扩一点点，紧贴组件边缘（原来各方传 12~14px，视觉边距过大）。
-    // 取 opts.pad 与 4px 的较小值：个别想完全贴合可传 0，其余统一收到 4px。
-    const pad = Math.min(s.opts.pad ?? 10, 4);
+    const r = s.opts.freezeTarget ? targetBaseRect(target) : target.getBoundingClientRect();
+    // 高亮白框完全贴合目标元素（和找茬红框一样大小），不再外扩边距。
+    const pad = 0;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
 
-    const left = Math.max(6, r.left - pad);
-    const top = Math.max(6, r.top - pad);
-    const width = Math.min(vw - 12, r.width + pad * 2);
-    const height = Math.min(vh - 12, r.height + pad * 2);
+    // 和红框一样贴合目标，但保留一点边距（pad=4）不显局促；
+    // 不再强制距屏幕 6px / 限宽 vw-12，避免贴边元素被推偏。
+    const holePad = Math.max(pad, 4);
+    const left = r.left - holePad;
+    const top = r.top - holePad;
+    const width = r.width + holePad * 2;
+    const height = r.height + holePad * 2;
 
-    const hole = root.querySelector("#gtip-hole");
-    hole.style.left = `${left}px`;
-    hole.style.top = `${top}px`;
-    hole.style.width = `${width}px`;
-    hole.style.height = `${height}px`;
-    hole.classList.toggle("tappable", s.opts.mode === "clickTarget");
+    // 目标可能跨行（inline 文字被折行）：用 getClientRects 拿到每一行的矩形，每行单独一个高亮框，
+    // 而不是用 getBoundingClientRect 的大矩形把整段都框进去。
+    let rects = [];
+    if (target.getClientRects) {
+      rects = Array.from(target.getClientRects()).filter((x) => x.width > 0 && x.height > 0);
+    }
+    if (!rects.length) rects = [{ left, top, width, height }];
+    // 冻结跟随的目标（如上下浮动的群聊按钮）：把 transform 平移量扣掉，
+    // 用无动画基准位置定位，避免高亮框/提示框跟着按钮一起跳。
+    if (s.opts.freezeTarget) {
+      const off = targetTransformOffset(target);
+      rects = rects.map((rr) => ({
+        left: rr.left - off.x,
+        top: rr.top - off.y,
+        width: rr.width,
+        height: rr.height,
+        right: rr.right - off.x,
+        bottom: rr.bottom - off.y,
+      }));
+    }
+    // 同一破绽可能有多个独立热区（如 game4 的「内部消息/看完删除」拆成两块）：
+    // relatedTargets 里的每个元素也各出一个框，合起来框住整个破绽。
+    const related = s.opts.relatedTargets || [];
+    related.forEach((el) => {
+      if (!el || el === target || !el.getClientRects) return;
+      const rs = Array.from(el.getClientRects()).filter((x) => x.width > 0 && x.height > 0);
+      rs.forEach((rr) => rects.push(rr));
+    });
+    // 高亮框圆角跟随目标元素（标题栏是矩形就不要 14px 圆角）
+    const tcs = window.getComputedStyle(target);
+    const br = tcs.borderRadius || "0px";
+    const holesWrap = root.querySelector("#gtip-holes");
+    const tappable = s.opts.mode === "clickTarget" || s.opts.mode === "anyClick";
+    // 复用/创建 hole 元素
+    while (holesWrap.children.length < rects.length) {
+      const h = document.createElement("div");
+      h.className = "gtip-hole";
+      h.innerHTML = '<div class="gtip-ring"></div>';
+      holesWrap.appendChild(h);
+    }
+    while (holesWrap.children.length > rects.length) {
+      holesWrap.removeChild(holesWrap.lastChild);
+    }
+    const holeRects = [];
+    rects.forEach((rr, i) => {
+      const h = holesWrap.children[i];
+      const l = rr.left - holePad;
+      const t = rr.top - holePad;
+      const w = rr.width + holePad * 2;
+      const hh = rr.height + holePad * 2;
+      h.style.left = `${l}px`;
+      h.style.top = `${t}px`;
+      h.style.width = `${w}px`;
+      h.style.height = `${hh}px`;
+      // 圆角：目标本身是尖角（0px）时给 14px 圆角（和之前默认聚光框一致），目标有大圆角则跟随
+      const brPx = parseInt(br, 10) || 0;
+      const holeBr = brPx < 14 ? "14px" : br;
+      h.style.borderRadius = holeBr;
+      const ring = h.querySelector(".gtip-ring");
+      if (ring) ring.style.borderRadius = holeBr;
+      h.classList.toggle("tappable", tappable);
+      h.classList.toggle("circle", s.opts.shape === "circle");
+      holeRects.push({ l, t, w, h: hh, br: parseInt(holeBr, 10) || 0 });
+    });
+    // 暗化层用 SVG mask 挖多个洞（白色=保留暗化，黑色=挖洞透明），避免 clip-path 多洞自交三角形
+    const mask = root.querySelector("#gtip-holes-mask");
+    if (mask) {
+      let maskHtml = '<rect x="0" y="0" width="100%" height="100%" fill="#fff" />';
+      holeRects.forEach((hr) => {
+        // mask 洞的圆角与呼吸白框完全一致，避免暗化挖洞是尖角、呼吸框是圆角的不匹配
+        maskHtml += `<rect x="${hr.l}" y="${hr.t}" width="${hr.w}" height="${hr.h}" rx="${hr.br}" ry="${hr.br}" fill="#000" />`;
+      });
+      mask.innerHTML = maskHtml;
+    }
+    // 手指放在最后一个洞（最后一行）右下角
+    const lastHole = holeRects[holeRects.length - 1];
 
-    // 手指放在高亮区右下角（略靠下）
+    // 手指放在最后一个洞（最后一行）右下角（略靠下）
     const hand = root.querySelector("#gtip-hand");
     const handSize = 58;
-    let handLeft = left + width - handSize * 0.6;
-    let handTop = top + height - handSize * 0.12;
+    let handLeft = lastHole.l + lastHole.w - handSize * 0.6;
+    let handTop = lastHole.t + lastHole.h - handSize * 0.12;
     handLeft = Math.max(4, Math.min(vw - handSize - 4, handLeft));
     handTop = Math.max(4, Math.min(vh - handSize - 4, handTop));
     hand.style.left = `${handLeft}px`;
@@ -134,7 +333,7 @@ const GuideTip = (() => {
       s.opts.mode === "confirm" ||
       String(s.opts.text || "").indexOf("发现破绽") >= 0;
     let panelLeft;
-    if (isConfirmPanel) {
+    if (isConfirmPanel || s.opts.panelCenter) {
       panelLeft = (vw - panelW) / 2;
     } else {
       panelLeft = left + width - panelW;
@@ -146,10 +345,26 @@ const GuideTip = (() => {
     const clamp = (v) => Math.max(TOP_GAP, Math.min(v, vh - panelH - BOTTOM_GAP));
     let panelTop;
     if (isConfirmPanel) {
-      // 确认框没有手指图标，不必预留手部空间：紧贴高亮框下方，只留 8px 呼吸缝。
-      // 下方空间不够则翻到高亮框上方，仍保持近距离。
-      panelTop = top + height + 8;
-      if (panelTop + panelH > vh - BOTTOM_GAP) panelTop = top - panelH - 8;
+      // 确认框没有手指图标，不必预留手部空间：紧贴所有高亮洞的下方，只留 8px 呼吸缝。
+      // 注意：同一破绽可能有多个热区（如 game4 jietu 的「内部消息/看完删除」拆成两块），
+      // 不能只按 target 单个矩形算，否则对话框会压在另一个热区上挡住破绽。
+      const holesBottom = holeRects.length
+        ? Math.max.apply(null, holeRects.map((hr) => hr.t + hr.h))
+        : top + height;
+      const holesTop = holeRects.length
+        ? Math.min.apply(null, holeRects.map((hr) => hr.t))
+        : top;
+      if (s.opts.panelTopOverride != null) {
+        // 调用方指定对话框位置（如音视频通话下方的空白区）
+        panelTop = s.opts.panelTopOverride;
+      } else if (s.opts.panelInHole) {
+        // 对话框直接放进高亮区内部（如资料页底部空白块），不跑到页面顶部挡住头像资料
+        panelTop = holesTop + Math.max(8, (holesBottom - holesTop - panelH) / 2);
+      } else {
+        panelTop = holesBottom + 8;
+        // 下方空间不够则翻到最上面那个洞的上方，仍保持近距离
+        if (panelTop + panelH > vh - BOTTOM_GAP) panelTop = holesTop - panelH - 8;
+      }
       panelTop = clamp(panelTop);
     } else {
       // 普通引导提示有手指，放在手指下方；空间不够则放到高亮区上方
@@ -160,26 +375,38 @@ const GuideTip = (() => {
     panel.style.left = `${panelLeft}px`;
     panel.style.top = `${panelTop}px`;
 
-    // 「关闭」按钮动态定位：默认在提示框右下角的下方；提示框贴近屏幕顶部时改放屏幕右上角。
+    // 「关闭提示」按钮：默认放在对话框右下角的下方（右边缘与对话框右边缘对齐）。
+    // 若该位置压住了高亮区（洞）→ 改放对话框内部右上角；若下方空间不够 → 退到屏幕右上角。
     const closeBtn = root.querySelector("#gtip-close");
     if (closeBtn && closeBtn.style.display !== "none") {
-      const closeW = closeBtn.offsetWidth || 96;
-      const closeH = closeBtn.offsetHeight || 40;
-      // 提示框被翻到高亮目标上方（如图3屏幕共享，下部空间不足）或本身贴顶 → 关闭按钮放右上角；
-      // 提示框在高亮目标下方（如图2会议页，正是红框位置）→ 关闭按钮放对话框右下角下方。
-      const panelAboveHole = panelTop < top;
-      if (panelAboveHole || panelTop <= TOP_GAP + 4) {
-        closeBtn.style.left = "auto";
-        closeBtn.style.right = "16px";
-        closeBtn.style.top = `calc(${TOP_GAP}px + env(safe-area-inset-top, 0px))`;
-      } else {
-        // 默认：提示框右下角的下面（右边缘对齐），下方空间不足则收回提示框右下角内侧
-        let cTop = panelTop + panelH + 10;
-        if (cTop + closeH > vh - 8) cTop = panelTop + panelH - closeH - 8;
-        closeBtn.style.top = `${cTop}px`;
-        closeBtn.style.left = `${Math.max(8, Math.min(vw - closeW - 8, panelLeft + panelW - closeW))}px`;
-        closeBtn.style.right = "auto";
+      const closeW = closeBtn.offsetWidth || 120;
+      const closeH = closeBtn.offsetHeight || 38;
+      // 默认：对话框右下角下面，右边缘对齐对话框右边缘
+      let cLeft = panelLeft + panelW - closeW;
+      let cTop = panelTop + panelH + 6;
+      // 判断默认位置是否与任一高亮洞重叠（按钮压住高亮内容）
+      const overlapsHole = holeRects.some((hr) =>
+        !(cLeft + closeW <= hr.l || cLeft >= hr.l + hr.w ||
+          cTop + closeH <= hr.t || cTop >= hr.t + hr.h)
+      );
+      if (overlapsHole) {
+        // 下方压住高亮区（如朋友圈动态紧贴提示框下方）→ 放到对话框上方右侧，
+        // 不能塞进对话框内部，否则会盖住提示文字。
+        cLeft = panelLeft + panelW - closeW;
+        cTop = panelTop - closeH - 6;
+        if (cTop < TOP_GAP) {
+          // 上方也没空间 → 退到屏幕右上角
+          cLeft = vw - closeW - 8;
+          cTop = TOP_GAP + 2;
+        }
+      } else if (cTop + closeH > vh - 6) {
+        // 下方空间不够 → 退到屏幕右上角
+        cLeft = vw - closeW - 8;
+        cTop = TOP_GAP + 2;
       }
+      closeBtn.style.left = `${Math.max(6, Math.min(vw - closeW - 6, cLeft))}px`;
+      closeBtn.style.top = `${Math.max(6, cTop)}px`;
+      closeBtn.style.right = "auto";
     }
   }
 
@@ -254,25 +481,33 @@ const GuideTip = (() => {
     // 只有确定框才去掉开头的 ✅ 图标，只保留「发现破绽：xxxx」文字；
     // 普通引导提示（可能带 ✅ 的横幅等文案）不受影响。
     const isConfirm = opts.mode === "confirm" || text.indexOf("发现破绽") >= 0;
-    if (isConfirm) text = text.replace(/^✅\s*/, "");
+    // 首次点击破绽（非回看、文本为「发现破绽」）：稍后在确认框定位后播放礼花大字动效
+    const shouldCelebrate = isConfirm && !opts.__isReview && text.indexOf("发现破绽") >= 0;
+    if (isConfirm) {
+      // 确认框统一去掉开头的 ✅ 图标和「发现破绽：」前缀，只保留破绽的具体说明
+      text = text.replace(/^✅\s*/, "").replace(/^发现破绽[:：]\s*/, "");
+    }
     root.querySelector("#gtip-text").textContent = text;
     // 确定框显示确定按钮、隐藏手指；普通引导提示（无确定按钮）才显示手指。
 
+    // 确认框给 panel 加标记类，CSS 里改成「文字在左、矩形确定按钮固定在右下角且底部对齐」
+    root.querySelector("#gtip-panel").classList.toggle("is-confirm", isConfirm);
     root.querySelector("#gtip-confirm").style.display = isConfirm ? "" : "none";
     root.querySelector("#gtip-hand").style.display = isConfirm ? "none" : "";
-    // 关闭按钮只在普通引导提示上出现；带确定按钮的破绽确认框不显示关闭
+    // 关闭提示按钮只在普通引导提示上出现；「发现破绽」确认框靠绿色确定按钮关闭，不显示关闭提示
     root.querySelector("#gtip-close").style.display = isConfirm ? "none" : "";
 
     // 先把目标滚到可视区中央，确保图片等目标完整可见后再提示
-    scrollTargetToCenter(targetEl);
+    // （剧情对话的圆形高亮是固定定位的合成目标，不需要滚动页面）
+    if (!opts.noScroll) scrollTargetToCenter(targetEl);
 
-    // 高亮框点击处理：clickTarget 模式点到目标
-    const hole = root.querySelector("#gtip-hole");
-    hole.onclick = (e) => {
+    // 高亮框点击处理：clickTarget 模式点到目标（多个洞事件委托到容器）
+    const holesWrap = root.querySelector("#gtip-holes");
+    holesWrap.onclick = (e) => {
       e.stopPropagation();
       const s = state;
       if (!s) return;
-      if (s.opts.mode === "clickTarget") {
+      if (s.opts.mode === "clickTarget" || s.opts.mode === "anyClick") {
         // 点击聚光灯规定的高亮位置：播放与按钮一致的点击音效
         playClickSound();
         const cb = s.opts.onTargetClick;
@@ -296,15 +531,61 @@ const GuideTip = (() => {
     root.classList.add("show");
     // 先渲染一次以拿到提示框尺寸，再精确定位
     position(state);
+    // 首次发现的庆祝动效：此时确认框已定位，大字可智能避开确认框，放在破绽附近
+    if (shouldCelebrate) {
+      playCelebrate(targetEl, root.querySelector("#gtip-panel"));
+    }
     // 图片可能尚未加载完、高度会在下一帧变化；滚动+定位都再走一次，保证最终完整居中
     requestAnimationFrame(() => {
-      scrollTargetToCenter(targetEl);
-      position(state);
+      if (state && !state.opts.noScroll) scrollTargetToCenter(targetEl);
+      if (state) position(state);
     });
+    // 目标所在容器可能有入场动画（如 overlay 上滑），getBoundingClientRect 在动画期间会持续变化。
+    // 聚光显示期间持续跟随目标，动画结束后自然稳定，避免高亮框留在旧位置显得歪斜。
+    // freezeTarget：目标自身带循环动画（如右上角群聊按钮上下浮动）时停止跟随，
+    // 高亮框/提示框固定在无动画基准位置，不随目标一起跳动。
+    if (!state.opts.freezeTarget) startFollowTarget(targetEl);
+  }
+
+  function startFollowTarget(targetEl) {
+    stopFollowTarget();
+    function tick() {
+      if (!state || state.targetEl !== targetEl || !root.classList.contains("show")) {
+        stopFollowTarget();
+        return;
+      }
+      const r = targetEl.getBoundingClientRect && targetEl.getBoundingClientRect();
+      if (r) {
+        const sig = `${r.left.toFixed(1)}|${r.top.toFixed(1)}|${r.width.toFixed(1)}|${r.height.toFixed(1)}`;
+        if (sig !== lastFollowRect) {
+          lastFollowRect = sig;
+          position(state);
+        }
+      }
+      followRaf = requestAnimationFrame(tick);
+    }
+    followRaf = requestAnimationFrame(tick);
+  }
+
+  function stopFollowTarget() {
+    if (followRaf !== null) {
+      cancelAnimationFrame(followRaf);
+      followRaf = null;
+    }
+    lastFollowRect = null;
   }
 
   function hide() {
     if (root) root.classList.remove("show");
+    stopFollowTarget();
+    // 恢复回看期间临时去掉的红框样式（点确定/关闭聚光后，红框重新出现）
+    if (hiddenTargetEl) {
+      if (hiddenTargetClasses && hiddenTargetClasses.length) {
+        hiddenTargetEl.classList.add(...hiddenTargetClasses);
+      }
+      hiddenTargetEl = null;
+      hiddenTargetClasses = null;
+    }
     state = null;
   }
 
@@ -314,13 +595,27 @@ const GuideTip = (() => {
 
   // 带「确定」的破绽说明对话框：显示「发现破绽：xxxx」，点确定后执行 onConfirm。
   // 回看场景不传 onConfirm（只关闭）；引导点击后的确认场景传回调执行后续动作。
-  function showReview(targetEl, text, onConfirm) {
-    show(targetEl, {
+  function showReview(targetEl, text, onConfirm, extraOpts) {
+    show(targetEl, Object.assign({
       text: text || "发现破绽：这里有一个问题",
       mode: "confirm",
       pad: 10,
+      __isReview: true, // 回看已找到破绽：不播放首次发现的礼花动效
       onConfirm: typeof onConfirm === "function" ? onConfirm : () => {},
-    });
+    }, extraOpts || {}));
+    // 回看期间临时去掉目标上的「红框样式 class」（只去掉边框，不隐藏内容），
+    // 让界面只剩聚光高亮 + 确认框；点「确定」后 hide() 恢复红框 class。
+    // 用去掉 class 而不是 opacity:0，避免把整个破绽区域内容一起隐藏成空白。
+    if (targetEl && targetEl.classList) {
+      const redFrameClasses = Array.from(targetEl.classList).filter((c) =>
+        /revealed|flaw-revealed|found|hit/i.test(c),
+      );
+      if (redFrameClasses.length) {
+        hiddenTargetEl = targetEl;
+        hiddenTargetClasses = redFrameClasses;
+        redFrameClasses.forEach((c) => targetEl.classList.remove(c));
+      }
+    }
   }
 
   // ============================================================
@@ -343,7 +638,8 @@ const GuideTip = (() => {
     let wrongCount = 0;
     const pad = cfg.pad ?? 14;
     const idleMs = cfg.idleMs ?? 8000;
-    const wrongThreshold = cfg.wrongThreshold ?? 5;
+    // 新规则：只按「8 秒内没点到目标」提示，取消点错 N 次立即弹
+    const wrongThreshold = cfg.wrongThreshold ?? Infinity;
     const call = (fn, ...args) => (typeof fn === "function" ? fn(...args) : undefined);
     // 统一清掉破绽说明里的重复前缀：先去「✅ 发现/找到破绽：」，再去残留的「✅」
     const cleanDetail = (s) =>
@@ -440,3 +736,16 @@ const GuideTip = (() => {
 
   return { show, hide, isActive, showReview, createFlawGuide };
 })();
+
+// ============================================================
+// 通用「按下效果后再执行」小工具：给选项按钮、结算页按钮复用。
+// 参考「选择章节」里的返回按钮：先加 .pressed 让下沉动画可见，180ms 后再执行原动作。
+// ============================================================
+function withPress(btn, action, delay = 180) {
+  if (!btn || btn.classList.contains("pressed")) return;
+  btn.classList.add("pressed");
+  setTimeout(() => {
+    btn.classList.remove("pressed");
+    if (typeof action === "function") action();
+  }, delay);
+}

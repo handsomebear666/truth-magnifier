@@ -59,8 +59,8 @@ const ASSETS = {
     // 按用户重新标注的 tongzhi_副本.png 重新像素级测量；新框之间不再相互重叠。
     tongzhi: [
       { flaw: "title", left: 32.85, top: 6.46, width: 34.38, height: 20.25 },   // 标题“紧急通知”+ 文号“梧邻发（2026）第08号”
-      { flaw: "subject", left: 12.62, top: 56.63, width: 58.28, height: 5.75 }, // “本次收费由…临时工作群管理办公室统一负责”
-      { flaw: "scope", left: 12.62, top: 62.38, width: 72.55, height: 5.75 },   // “最终解释权…私下联系群主办理”
+      { flaw: "subject", left: 12.62, top: 57.9, width: 58.28, height: 3.0 }, // “本次收费由…临时工作群管理办公室统一负责”
+      { flaw: "scope", left: 12.62, top: 63.6, width: 72.55, height: 4.0 },   // “最终解释权…私下联系群主办理”（与上一框留间距，避免红框外扩后重叠）
       { flaw: "document", left: 67.11, top: 71.24, width: 17.33, height: 25.23 },// 公章 + “2026年9月10日”
     ],
     // 原图 780x630：四处荧光笔标注；③④ 属同一处破绽 inside

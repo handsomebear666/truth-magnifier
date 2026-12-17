@@ -172,32 +172,40 @@
 }
 
 /* ---------- PhoneIcon ---------- */
+/* 右上角群聊图标：参考知识卡片返回按钮做立体圆钮
+   （描边 + 顶部高光 + 内阴影 + 围边投影） */
 .phone-btn {
   position: absolute;
-  top: 25px;
-  right: 20px;
-  width: 50px;
-  height: 50px;
+  top: 22px;
+  right: 18px;
+  width: 56px;
+  height: 56px;
   background-color: #ffffff;
+  border: 2px solid #3aa99f;
   border-radius: 50%;
   display: flex;
   justify-content: center;
   align-items: center;
   cursor: pointer;
   z-index: 100;
-  overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-sizing: border-box;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.08), 0 6px 14px rgba(0, 0, 0, 0.22);
   animation: floating-btn 2.5s infinite ease-in-out;
-  transition: transform 0.2s;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 .phone-btn img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
   display: block;
 }
-.phone-btn:active {
-  transform: scale(0.9);
+.phone-btn:active,
+.phone-btn.pressed {
+  animation: none;
+  transform: translateY(2px) scale(0.97);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.8),
+    0 2px 6px rgba(0, 0, 0, 0.18);
 }
 /* 剧情进行中：右上角图标置灰、禁用点击，走到剧情暂停点才恢复正常
    story-locked 加在容器 #phone-btn 上，实际按钮是内部 .phone-btn */
@@ -286,7 +294,7 @@
   border: 2px solid #e8c45a;
   padding: 14px 12px;
   border-radius: 26px;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: normal;
   color: #5a4634;
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), 0 4px 0 #f7d76a,
@@ -295,7 +303,8 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.option-button:active {
+.option-button:active,
+.option-button.pressed {
   transform: translateY(3px);
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), 0 1px 0 #f7d76a,
     0 3px 6px rgba(0, 0, 0, 0.12);
@@ -355,6 +364,40 @@
   50% {
     transform: translateY(4px);
   }
+}
+
+/* 剧情对话等待点击推进时的「点击屏幕继续」提示（game1 章节闸门同款样式）
+   位置放在右上角红框处，纯视觉层不拦截点击，手指带呼吸动画。 */
+.g2-tap-hint {
+  position: absolute;
+  top: 96px;       /* 右上角红框位置 */
+  right: 18px;
+  z-index: 25;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  pointer-events: none;
+}
+.g2-tap-hint.show {
+  display: flex;
+}
+.g2-tap-hint .gate-hand {
+  width: 58px;
+  height: 58px;
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55))
+    drop-shadow(0 0 8px rgba(0, 0, 0, 0.4));
+  animation: gate-hand-breathe 1.4s ease-in-out infinite;
+}
+.g2-tap-hint .gate-label {
+  color: #fff;
+  font-size: 19px;
+  font-weight: bold;
+  white-space: nowrap;
+  letter-spacing: 0.5px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.7);
 }
 .dialogue-bubble.thought-style {
   border-color: #cbd5e0;
@@ -588,7 +631,7 @@
   padding: 0 16px;
   min-height: 46px;
   border-radius: 26px;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 900;
   letter-spacing: 1px;
   text-shadow: 0 2px 2px rgba(0, 0, 0, 0.1);
@@ -601,7 +644,8 @@
   box-sizing: border-box;
   align-self: center;
 }
-.ctrl-btn:active {
+.ctrl-btn:active,
+.ctrl-btn.pressed {
   transform: translateY(3px);
 }
 
@@ -682,4 +726,9 @@
   font-size: 17px;
   border-bottom: 1px solid #eee;
   cursor: pointer;
+}
+
+@keyframes gate-hand-breathe {
+  0%, 100% { transform: scale(1) translateY(0); }
+  50% { transform: scale(1.1) translateY(-5px); }
 }

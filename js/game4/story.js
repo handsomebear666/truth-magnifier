@@ -54,7 +54,7 @@ const GAME_STORY = {
       imageKey: "shiwu",
       caption: "食品局紧急提醒",
       hint: "点击马姐发的图片，放大看看吧~",
-      warning: "⚠️ 这张“健康提醒”看起来很吓人，但信息不一定靠谱！请找出 3 个不合理的地方。",
+      warning: "⚠️ 这张“健康提醒”看起来很吓人，但信息不一定靠谱！\n请找出 3 个不合理的地方。",
       // 截图占位内容：真实图片到位后由 ASSETS.IMAGES.shiwu 自动接管
       mock: {
         title: "食品局紧急提醒：这些食物千万别一起吃！",
@@ -195,7 +195,7 @@ const GAME_STORY = {
         {
           id: "subject",
           label: "发布主体不规范",
-          tip: "✅ 找到破绽：根本“微信群管理办公室”这种机构。",
+          tip: "✅ 找到破绽：根本没有“微信群管理办公室”这种机构。",
         },
         {
           id: "scope",
@@ -434,7 +434,7 @@ const GAME_STORY = {
       {
         sender: "街道办小陈",
         avatar: "xiaochen",
-        text: "我这也没收到正式预警。截图上写“看完删”，这也太像谣言了。",
+        text: "我这没收到正式预警。",
         delay: 8000,
       },
       {

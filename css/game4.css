@@ -120,10 +120,11 @@
 .g4-hotspot.found::after {
   content: "";
   position: absolute;
-  top: -5px;
-  left: -5px;
-  right: -5px;
-  bottom: -5px;
+  /* 外扩收小：通知图两处红框上下相邻，外扩过大会让边框重叠 */
+  top: -2px;
+  left: -2px;
+  right: -2px;
+  bottom: -2px;
   border: 2.5px solid #ff4d4f;
   border-radius: 8px;
   pointer-events: none;
@@ -294,8 +295,24 @@
 
 /* ---------- 作答选项：长文本更好读 ---------- */
 .choice-bar .choice-btn {
-  min-height: 54px;
-  font-size: 14px;
+  min-height: 56px;
+  font-size: 20px;
+}
+/* 结算页说明文字与 game1 的成功/失败描述字号保持一致 */
+.game4-app .cert-subtitle,
+.game4-app .fail-text,
+#game4-app .cert-subtitle,
+#game4-app .fail-text {
+  font-size: 19px;
+}
+/* 按下效果：与「选择章节」返回按钮同款下沉反馈 */
+.choice-bar .choice-btn:active,
+.choice-bar .choice-btn.pressed,
+#game4-app .ctrl-btn:active,
+#game4-app .ctrl-btn.pressed {
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 rgba(0, 0, 0, 0.25),
+    0 3px 8px rgba(0, 0, 0, 0.16);
 }
 .choice-bar .choice-list {
   grid-template-columns: 1fr;

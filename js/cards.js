@@ -190,7 +190,7 @@ function renderCards() {
   document.getElementById("back-btn").addEventListener("click", () => {
     playCardsClickSfx();
     setTimeout(() => {
-      window.location.replace(`level.html?game=${gameId}`);
+      AppBack.navigate(`level.html?game=${gameId}`);
     }, 180);
   });
 
@@ -203,4 +203,10 @@ function renderCards() {
   }
 
   window.addEventListener("keydown", handleKeyDown);
+
+  // 手机物理返回键：回到对应关卡详情页（与左上角返回按钮一致）
+  AppBack.install(() => {
+    playCardsClickSfx();
+    return `level.html?game=${gameId}`;
+  });
 }

@@ -43,6 +43,258 @@ function initG3ArticleGuide() {
 }
 
 // ============================================================
+// 分场景「聚光灯提示」：按需求文档在刘姨推文、公众号主体、
+// 对比图 / 专家图 / 专利图及其热区给出一次性高亮引导。
+// ============================================================
+const g3ShownHints = new Set();
+let g3SubjectConfirmed = false;
+
+// ---- 场景引导：统一 8 秒内没点到目标才提示（特殊场景另行指定） ----
+const G3_HINT_IDLE_MS = 8000;          // 统一 8 秒未点到目标才提示（聊天界面也 8 秒）
+const G3_HINT_OTHER_IDLE_MS = 8000;    // 其他场景同样 8 秒
+const G3_HINT_WRONG_THRESHOLD = Infinity; // 取消「点错 5 次立即弹」
+let g3PendingHint = null;  // { key, target, text, opts, delayMs, wrongThreshold } 等待触发的引导
+let g3HintTimer = null;
+let g3WrongCount = 0;
+
+// 清除等待中的引导（点中目标 / 场景切换时）
+function g3ClearPendingHint() {
+  g3PendingHint = null;
+  g3WrongCount = 0;
+  if (g3HintTimer) clearTimeout(g3HintTimer);
+  g3HintTimer = null;
+}
+// 按 key 重新查询引导目标（等待期间消息 DOM 可能被重建，旧引用会失效）
+function g3FindHintTarget(key) {
+  switch (key) {
+    case "chat-article": return document.querySelector('.msg-share[data-action="open-article"]');
+    case "chat-duibi": return document.querySelector('#chat-container img[data-hotspot="duibi"]');
+    case "chat-zhuanjia": return document.querySelector('#chat-container img[data-hotspot="zhuanjia"]');
+    case "chat-patent": return document.querySelector('#chat-container img[data-hotspot="zhuanli"]');
+    case "article-oa": return document.querySelector('.article-oa');
+    case "oa-intro": return document.querySelector('.oa-share-row');
+    case "oa-subject-row": return document.querySelector('.oa-info-row[data-action="to-quiz"]');
+    case "hotspot-duibi": case "hotspot-zhuanjia": case "hotspot-zhuanli":
+      return document.querySelector('.hotspot-zone');
+    default:
+      // expert-xxx：按 value 查
+      if (key.indexOf("expert-") === 0) {
+        return document.querySelector('.multi-option[data-value="' + key.slice(7) + '"]');
+      }
+      return null;
+  }
+}
+// 真正显示等待中的引导
+function g3FlushPendingHint() {
+  const h = g3PendingHint;
+  if (!h) return;
+  g3PendingHint = null;
+  // 等待期间若消息列表被重渲染，旧 target 已失效 → 按 key 重新查询
+  let target = h.target;
+  if (!target || !document.contains(target)) {
+    target = g3FindHintTarget(h.key);
+  }
+  if (!target) return;
+  // g3SceneHint 内部会检查 g3ShownHints，必须在它成功显示后再标记
+  if (g3SceneHint(h.key, target, h.text, h.opts)) {
+    g3ShownHints.add(h.key);
+  }
+}
+// 重置计时：剧情播放中 / 等待继续 / 通关时每 delayMs 复查一次，
+// 剧情结束后再等满 delayMs 才弹（不把剧情时间算进去）。默认 8s，特殊场景另行指定
+function g3ResetHintTimer() {
+  if (g3HintTimer) clearTimeout(g3HintTimer);
+  g3HintTimer = null;
+  if (!g3PendingHint) return;
+  const delay = g3PendingHint.delayMs || G3_HINT_IDLE_MS;
+  function check() {
+    if (!g3PendingHint) { g3HintTimer = null; return; }
+    const s = store.state;
+    if (s.scriptPlaying || s.awaitingContinue || s.level === 4) {
+      g3HintTimer = setTimeout(check, delay); // 剧情未完，重新数
+      return;
+    }
+    g3HintTimer = null;
+    g3FlushPendingHint();
+  }
+  g3HintTimer = setTimeout(check, delay);
+}
+// 登记一个延迟引导：8 秒内没点到目标才弹（特殊场景可指定 delayMs）
+function g3SceneHintDeferred(key, target, text, opts) {
+  if (!target || g3ShownHints.has(key)) return;
+  // 已在等待则不重复登记、也不重置计时（否则频繁 notify 会让计时永远走不完）
+  if (g3PendingHint && g3PendingHint.key === key) return;
+  const delayMs = opts && opts.delayMs ? opts.delayMs : G3_HINT_IDLE_MS;
+  const wrongThreshold = opts && opts.wrongThreshold !== undefined
+    ? opts.wrongThreshold
+    : G3_HINT_WRONG_THRESHOLD;
+  g3PendingHint = { key, target, text, opts, delayMs, wrongThreshold };
+  g3ResetHintTimer();
+}
+// 新规则：点错不立即弹、也不重置 8 秒计时；特殊场景（如 article-oa 1 秒）另走自己的 flush
+function g3OnWrongClick() {
+  // 保留空函数以兼容调用点
+}
+
+function g3PauseArticleGuide() {
+  if (g3ArticleGuide) g3ArticleGuide.clear();
+}
+function g3ResumeArticleGuide() {
+  if (g3ArticleGuide) g3ArticleGuide.resetIdle();
+}
+
+function g3SceneHint(key, target, text, opts = {}) {
+  if (!target || g3ShownHints.has(key)) return false;
+  g3ShownHints.add(key);
+  g3PauseArticleGuide();
+  GuideTip.show(target, {
+    text,
+    mode: opts.mode || "clickTarget",
+    pad: opts.pad ?? 6,
+    onTargetClick:
+      opts.onTargetClick ||
+      (() => {
+        target.click();
+        g3ResumeArticleGuide();
+      }),
+    onClose: () => g3ResumeArticleGuide(),
+  });
+  return true;
+}
+
+// 公众号主体类型：先看「个人」再弹确认框，点确定才进入题目
+function g3SubjectConfirm(target) {
+  if (g3SubjectConfirmed || store.state.level > 1) return false;
+  g3PauseArticleGuide();
+  GuideTip.show(target, {
+    text: "发现破绽：这个公众号的主体类型是个人！",
+    mode: "confirm",
+    pad: 6,
+    onConfirm: () => {
+      g3SubjectConfirmed = true;
+      store.closeOverlay();
+      store.showQuiz("L1_subject");
+      g3ResumeArticleGuide();
+    },
+  });
+  return true;
+}
+
+const G3_EXPERT_HINTS = {
+  reverse: "用专家照片搜一搜，看看是否真有其人。",
+  ai: "看看图里有没有 AI 生成的破绽。",
+  name: "搜一下专家姓名，确认专家是否存在。",
+  award: "检索一下这些奖项是否真实。",
+};
+
+function g3SyncSceneHints() {
+  if (typeof GuideTip === "undefined" || GuideTip.isActive()) return;
+  // 等玩家点「继续」期间不弹场景引导，避免遮住继续按钮、抢走操作焦点
+  if (store.state.scriptPlaying || store.state.awaitingContinue || store.state.level === 4) return;
+  const s = store.state;
+
+  if (s.overlay === "none") {
+    // 群聊里的推文卡片
+    if (s.level === 1) {
+      g3SceneHintDeferred(
+        "chat-article",
+        document.querySelector('.msg-share[data-action="open-article"]'),
+        "点击刘姨发的公众号推文看看。",
+      );
+    } else if (s.level === 2 && level2Stage === "duibi") {
+      g3SceneHintDeferred(
+        "chat-duibi",
+        document.querySelector('#chat-container img[data-hotspot="duibi"]'),
+        "点击梅姨发的图片看看。",
+      );
+    } else if (s.level === 2 && level2Stage === "zhuanjia") {
+      g3SceneHintDeferred(
+        "chat-zhuanjia",
+        document.querySelector('#chat-container img[data-hotspot="zhuanjia"]'),
+        "点击老周发的图片看看。",
+      );
+    } else if (s.level === 3) {
+      g3SceneHintDeferred(
+        "chat-patent",
+        document.querySelector('#chat-container img[data-hotspot="zhuanli"]'),
+        "点击老周发的专利截图看看。",
+      );
+    }
+    return;
+  }
+
+  if (s.overlay === "article") {
+    // 可疑词全部圈出后，提示点击文章顶部的公众号名称
+    if (s.level === 1 && s.articleWords.length >= articleWordsTotal) {
+      // 特殊：这个提示只等 1 秒就出现，不走 5 次错点/8 秒规则
+      g3SceneHintDeferred(
+        "article-oa",
+        document.querySelector(".article-oa"),
+        "进入公众号，看看公众号主体类型。",
+        { delayMs: 1000, wrongThreshold: Infinity },
+      );
+    }
+    return;
+  }
+
+  if (s.overlay === "oa") {
+    if (s.oaSub === "profile" && s.level === 1) {
+      g3SceneHintDeferred(
+        "oa-intro",
+        document.querySelector(".oa-share-row"),
+        "查看公众号主体类型。",
+        { delayMs: G3_HINT_OTHER_IDLE_MS },
+      );
+    } else if (s.oaSub === "subject" && s.level === 1) {
+      g3SceneHintDeferred(
+        "oa-subject-row",
+        document.querySelector('.oa-info-row[data-action="to-quiz"]'),
+        "看看主体类型这里写了什么？",
+        {
+          delayMs: G3_HINT_OTHER_IDLE_MS,
+          onTargetClick: () => g3SubjectConfirm(document.querySelector('.oa-info-row[data-action="to-quiz"]')),
+        },
+      );
+    }
+    return;
+  }
+
+  if (s.overlay === "photo" && s.hotspot.active && !s.hotspot.hit) {
+    const zone = document.querySelector(".hotspot-zone");
+    const hint =
+      s.hotspot.key === "zhuanli"
+        ? "描述里怎么说的是外观设计产品？"
+        : "血压的数据怎么是直接写在图片上的？";
+    g3SceneHintDeferred(`hotspot-${s.hotspot.key}`, zone, hint, {
+      delayMs: G3_HINT_OTHER_IDLE_MS,
+      onTargetClick: () => {
+        if (zone) zone.click();
+        g3ResumeArticleGuide();
+      },
+    });
+  }
+}
+
+function g3SyncMultiHints() {
+  if (typeof GuideTip === "undefined" || GuideTip.isActive()) return;
+  const s = store.state;
+  if (!s.multiQuiz.show || s.scriptPlaying || s.awaitingContinue) return;
+  const correctValues = (GAME_STORY.level2Multi.options || [])
+    .filter((o) => o.correct)
+    .map((o) => o.value)
+    .filter((v) => {
+      const opt = s.multiQuiz.options.find((o) => o.value === v);
+      return opt && !opt.selected;
+    });
+  if (!correctValues.length) return;
+  const value = correctValues[0];
+  const target = document.querySelector(`.multi-option[data-value="${value}"]`);
+  g3SceneHintDeferred(`expert-${value}`, target, G3_EXPERT_HINTS[value] || "这个选项看起来更可靠，点我看看。", {
+    delayMs: G3_HINT_OTHER_IDLE_MS,
+  });
+}
+
+// ============================================================
 // 骨架渲染
 // ============================================================
 function renderApp() {
@@ -56,6 +308,13 @@ function renderApp() {
         </div>
 
         <div id="chat-container" class="chat-container"></div>
+        <button id="new-msg-pill" class="new-msg-pill" data-action="scroll-bottom">
+          <span class="new-msg-arrow">↓</span> 新消息
+        </button>
+        <div id="chapter-gate-hint" class="chapter-gate-hint">
+          <img class="gate-hand" src="assets/common/guide-hand.svg" alt="" />
+          <span class="gate-label">点击屏幕继续闯关</span>
+        </div>
 
         <div id="task-bar-dim" class="task-bar-dim" style="display:none"></div>
         <div id="task-bar" class="task-bar" style="display:none"></div>
@@ -139,15 +398,33 @@ function messageHtml(msg) {
 
 // 已渲染的消息 id 列表：只把新消息追加进聊天区，保证“逐条弹出”的动画
 let renderedIds = [];
+let chatScrollWatchInited = false;
+// 玩家是否停留在聊天底部。上滑回看旧消息时不再强制拉回底部，避免被新消息顶掉正在看的内容。
+let chatPinnedToBottom = true;
+let newMsgPillShown = false;
+
+function chatAtBottom(chat) {
+  return chat.scrollHeight - chat.scrollTop - chat.clientHeight < 60;
+}
+
+function setNewMsgPill(show) {
+  const pill = document.getElementById("new-msg-pill");
+  if (pill) pill.classList.toggle("show", !!show);
+  newMsgPillShown = !!show;
+}
 
 function scrollChatToBottom() {
   const chat = document.getElementById("chat-container");
-  if (chat) chat.scrollTop = chat.scrollHeight;
+  if (!chat) return;
+  chat.scrollTop = chat.scrollHeight;
+  chatPinnedToBottom = true;
+  setNewMsgPill(false);
 }
 
 function renderMessages() {
   const chat = document.getElementById("chat-container");
   if (!chat) return;
+  initChatScrollWatch();
 
   // 推文卡片只在环节一可点：开场剧情未结束前、以及答完主体题进入后续环节后都禁用
   chat.classList.toggle("article-locked", store.state.level !== 1);
@@ -157,6 +434,9 @@ function renderMessages() {
   const samePrefix =
     ids.length >= renderedIds.length &&
     renderedIds.every((id, i) => id === ids[i]);
+
+  const wasAtBottom = chatPinnedToBottom && chatAtBottom(chat);
+  const prevScrollTop = chat.scrollTop;
 
   if (samePrefix) {
     const fresh = visible.slice(renderedIds.length);
@@ -168,15 +448,28 @@ function renderMessages() {
   }
 
   renderedIds = ids;
-  chat.scrollTop = chat.scrollHeight;
 
-  // 图片刚插入时高度还是 0，加载完成后会撑高内容；等它加载完再滚一次，
-  // 保证图片消息像普通消息一样完整显示，不必玩家自己滚动。
-  chat.querySelectorAll("img.msg-image").forEach((img) => {
-    if (img.complete) return;
-    img.addEventListener("load", scrollChatToBottom, { once: true });
-    img.addEventListener("error", scrollChatToBottom, { once: true });
-  });
+  if (wasAtBottom) {
+    scrollChatToBottom();
+    // 图片刚插入时高度还是 0，加载完成后会撑高内容；等它加载完再滚一次，
+    // 保证图片消息像普通消息一样完整显示，不必玩家自己滚动。
+    chat.querySelectorAll("img.msg-image").forEach((img) => {
+      if (img.complete) return;
+      // 图片加载完撑高内容：仅在玩家仍停留在底部时补滚一次；
+      // 若玩家已上滑回看，不能把人拉回底部（新消息只显示提醒）。
+      const onImgReady = () => {
+        // 图片撑高后：只要玩家没有主动上滑回看（pinned 仍为 true）就补滚到底。
+        // 不能再用 chatAtBottom 判断——图片加载瞬间高度刚增加，此刻必然"不在底部"，
+        // 用它会卡在半路导致图片只露出一截。
+        if (chatPinnedToBottom) scrollChatToBottom();
+      };
+      img.addEventListener("load", onImgReady, { once: true });
+      img.addEventListener("error", onImgReady, { once: true });
+    });
+  } else {
+    chat.scrollTop = prevScrollTop;
+    setNewMsgPill(true);
+  }
 }
 
 // ============================================================
@@ -655,16 +948,34 @@ function updateHintButton() {
 // ============================================================
 // 界面同步
 // ============================================================
+function updateContinueGate() {
+  const gate = document.getElementById("chapter-gate-hint");
+  if (!gate) return;
+  const s = store.state;
+  // 只在章节卡点等待、且没有被核查页/题目/选项/结算弹窗遮挡时显示
+  const blocked =
+    s.overlay !== "none" ||
+    s.choice.show ||
+    s.quiz.show ||
+    s.multiQuiz.show ||
+    s.level === 4 ||
+    (typeof GuideTip !== "undefined" && GuideTip.isActive());
+  gate.classList.toggle("show", !!s.awaitingContinue && !blocked);
+}
+
 function syncUI() {
   const gn = document.getElementById("groupName");
   if (gn) gn.textContent = store.state.groupName;
   renderMessages();
+  updateContinueGate();
   updateTaskBar();
   updateChoice();
   updateQuiz();
   updateMultiQuiz();
   updatePage();
   updateHintButton();
+  g3SyncSceneHints();
+  g3SyncMultiHints();
 }
 
 // ============================================================
@@ -672,6 +983,8 @@ function syncUI() {
 // ============================================================
 function startGame() {
   store.resetGame();
+  chatPinnedToBottom = true;
+  setNewMsgPill(false);
   store.tryPlayBGM(); // 进入游戏即循环播放背景音乐
   renderedIds = [];
   store.playSound("click");
@@ -687,6 +1000,8 @@ function startGame() {
 // 从指定章节开始：前面章节的引出剧情 + 正确结局剧情铺成聊天记录，目标章节正常游玩
 function startFromChapter(chapter) {
   store.resetGame();
+  chatPinnedToBottom = true;
+  setNewMsgPill(false);
   store.tryPlayBGM();
   renderedIds = [];
   store.playSound("click");
@@ -706,6 +1021,14 @@ function startFromChapter(chapter) {
     store.seedHistory(GAME_STORY.level2End);
   }
 
+  // 选章节跳过的前置关卡：推文里的可疑词视为全部已找到并圈红，
+  // 点开推文可回看每个词的「发现破绽」聚光确认框（和 game1 / game4 一致）。
+  if (chapter >= 2) {
+    Object.keys(GAME_STORY.article.words).forEach((id) => {
+      if (!store.state.articleWords.includes(id)) store.state.articleWords.push(id);
+    });
+  }
+
   // 从目标章节正常开始
   if (chapter === 1) {
     store.playScript(GAME_STORY.opening, () => {
@@ -720,7 +1043,8 @@ function startFromChapter(chapter) {
 
 // ----- 开场分支：买 / 再看看 -----
 function handleOpeningChoice(value) {
-  store.playSound("click");
+  // 音效由事件代理开头统一播放；这里不再重复播（withPress 延迟 180ms 会超过 store 的 80ms 去重窗口导致双响）
+  scrollChatToBottom(); // 选项后剧情一次性滚到底
   store.hideChoice();
 
   if (value === "buy") {
@@ -742,8 +1066,10 @@ function startLevel1() {
 }
 
 function openArticle() {
-  // 开场剧情播放期间不允许提前打开推文（防止跳剧透）；剧情触发后（level>1）允许打开回看
-  if (store.state.level === 0 || store.state.scriptPlaying) return;
+  // 开场剧情播放期间不允许提前打开推文（防止跳剧透）；
+  // 选章节跳过后推文是历史回看（level>1），即使目标章节剧情在播也允许打开。
+  if (store.state.level === 0) return;
+  if (store.state.scriptPlaying && store.state.level === 1) return;
   store.playSound("click");
   store.openOverlay("article");
   // 剧情触发后的回看模式：可疑词已全部圈出，不再弹找茬引导
@@ -815,6 +1141,8 @@ function handleQuizNext(id = store.state.quiz.id) {
 }
 
 function handleQuizOption(value) {
+  // 选完选项后剧情一次性滚到底；之后上滑回看不会被弹回
+  scrollChatToBottom();
   const id = store.state.quiz.id;
   const fail = store.state.quiz.fail; // hideQuiz 会清空，先捕获
   const wrongHint = store.state.quiz.wrongHint; // 同上，先捕获
@@ -838,6 +1166,7 @@ function handleQuizOption(value) {
 function handleMultiOption(value) {
   const done = store.answerMulti(value);
   if (!done) return;
+  scrollChatToBottom(); // 选项后剧情一次性滚到底
   // 作答完成即推进剧情：锁死群聊里的专家图，剧情触发后不能再点开放大
   lockZhuanjiaMessageImage();
   level2Stage = "done";
@@ -847,7 +1176,7 @@ function handleMultiOption(value) {
 
 // 失败弹窗点“重新选择”：回到出错处重新作答
 function retryFail() {
-  store.playSound("click");
+  // 音效由事件代理开头统一播放，避免 withPress 延迟后二次触发双响
   store.clearAllTimers();
   const ctx = store.state.failContext;
   store.state.failContext = null;
@@ -872,7 +1201,10 @@ function onLevel1Passed() {
   store.state.level = 2;
   store.awardBadge("主体核查小能手");
   store.closeOverlay();
-  store.playScript(GAME_STORY.level1BadgeChat, () => startLevel2());
+  // 第一章（虚假养生号）收尾剧情播完 → 章节卡点：点任意位置才进入第二章
+  store.playScript(GAME_STORY.level1BadgeChat, () => {
+    store.gateBeforeChapter(() => startLevel2());
+  });
 }
 
 // ----- 环节二：识别健康广告里的“权威背书”套路 -----
@@ -971,7 +1303,8 @@ function finishLevel2() {
   store.playScript(GAME_STORY.level2MultiCorrect, () =>
     store.playScript(GAME_STORY.level2End, () => {
       store.awardBadge("广告红线观察员");
-      store.setGameTimeout(startLevel3, 2000);
+      // 第二章（虚假健康广告）收尾剧情播完 → 章节卡点：点任意位置才进入第三章
+      store.gateBeforeChapter(() => startLevel3());
     }),
   );
 }
@@ -1015,17 +1348,17 @@ function leaveGame() {
 // 返回对应关卡详情页（游戏内左上角返回键）
 function goDetail() {
   leaveGame();
-  window.location.replace("level.html?game=game3");
+  AppBack.navigate("level.html?game=game3");
 }
 
 function goHome() {
   leaveGame();
-  window.location.replace("index.html");
+  AppBack.navigate("index.html");
 }
 
 function goCards() {
   leaveGame();
-  window.location.replace("cards.html?game=game3");
+  AppBack.navigate("cards.html?game=game3");
 }
 
 // ============================================================
@@ -1039,6 +1372,15 @@ app.addEventListener("click", (e) => {
   // 所有按钮点击统一播放按键音（store 内 80ms 去重，避免与分支内调用重叠）
   store.playSound("click");
 
+  // 所有场景的延迟引导：点中目标就取消等待；点错位置累计阈值次立即弹（每次点击重置计时）
+  if (g3PendingHint && !store.state.scriptPlaying && !store.state.awaitingContinue) {
+    if (g3PendingHint.target === target || (g3PendingHint.target.contains && g3PendingHint.target.contains(e.target))) {
+      g3ClearPendingHint();
+    } else {
+      g3OnWrongClick();
+    }
+  }
+
   // 剧情仍在播放时禁止打开图片/推文（含热区图、专利图、专家图放大），
   // 必须等这一阶段剧情走完（scriptPlaying=false）才允许点击。
   const MEDIA_ACTIONS = [
@@ -1048,9 +1390,17 @@ app.addEventListener("click", (e) => {
     "open-patent",
     "multi-zoom",
   ];
-  if (store.state.scriptPlaying && MEDIA_ACTIONS.includes(action)) return;
+  // 推文属于第1章：选章节跳过后它是历史回看（词已全部圈红），
+  // 即使目标章节开场剧情还在播也允许点开，和 game1 前置图一致。
+  const isPriorArticle = action === "open-article" && store.state.level > 1;
+  if (store.state.scriptPlaying && MEDIA_ACTIONS.includes(action) && !isPriorArticle) return;
+  // 章节闸门等待期间，媒体操作同样先屏蔽，避免跳过当前章节
+  if (store.state.awaitingContinue && MEDIA_ACTIONS.includes(action) && !isPriorArticle) return;
 
   switch (action) {
+    case "scroll-bottom":
+      scrollChatToBottom();
+      break;
     case "back":
       goDetail();
       break;
@@ -1064,22 +1414,20 @@ app.addEventListener("click", (e) => {
       openOa();
       break;
     case "oa-subject":
-      store.playSound("click");
+      // 音效由事件代理开头统一播放，这里不再重复播（避免双响）
       store.state.oaSub = "subject";
       store.notify();
       break;
     case "oa-profile":
-      store.playSound("click");
       store.state.oaSub = "profile";
       store.notify();
       break;
     case "oa-name-toggle":
-      store.playSound("click");
       store.state.oaNameExpanded = !store.state.oaNameExpanded;
       store.notify();
       break;
     case "to-quiz": {
-      store.playSound("click");
+      // 音效由事件代理开头统一播放（避免双响）
       // 剧情已触发（level>1）的回看：点公众号破绽行只弹聚光灯说明，不再进答题
       if (store.state.level > 1 && typeof GuideTip !== "undefined") {
         const quizDef = (GAME_STORY.quizzes || {})[target.dataset.quiz];
@@ -1087,21 +1435,25 @@ app.addEventListener("click", (e) => {
         GuideTip.showReview(target, `发现破绽：${text}`);
         break;
       }
+      // 第一次点「主体类型」：先弹发现破绽确认框，点确定后才进题目
+      if (g3SubjectConfirm(target)) break;
       store.closeOverlay();
       store.showQuiz(target.dataset.quiz);
       break;
     }
     case "close-page":
-      store.playSound("click");
       if (g3ArticleGuide) g3ArticleGuide.clear();
       store.deactivateHotspot();
       store.closeOverlay();
+      // 没找完破绽就返回聊天：清掉旧等待，聊天场景提示继续有效
+      g3ClearPendingHint();
+      if (typeof GuideTip !== "undefined") GuideTip.hide();
+      g3SyncSceneHints();
       break;
     case "open-hotspot":
       handleLevel2Image(target.dataset.hotspot);
       break;
     case "open-photo":
-      store.playSound("click");
       store.openOverlay("photo", target.src, target.dataset.hotspot || "查看图片");
       break;
     case "open-patent":
@@ -1110,7 +1462,6 @@ app.addEventListener("click", (e) => {
     case "hotspot-zone":
       // 点中可疑区域先弹「发现破绽」确认框，点确定后才判定并推进剧情
       if (typeof GuideTip !== "undefined" && target) {
-        store.playSound("click");
         const hk = store.state.hotspot.key;
         const detail =
           hk === "zhuanli"
@@ -1127,30 +1478,30 @@ app.addEventListener("click", (e) => {
       }
       break;
     case "multi-option":
-      handleMultiOption(target.dataset.value);
+      withPress(target, () => handleMultiOption(target.dataset.value));
       break;
     case "multi-zoom":
-      store.playSound("click");
-      store.openOverlay("photo", GAME_STORY.level2Multi.image, "专家介绍图");
+      // 专家介绍图放大页不再显示顶部「专家介绍图」标题（与其它图片查看页一致，只留返回键）
+      store.openOverlay("photo", GAME_STORY.level2Multi.image, "");
       break;
+    // 选项与结算按钮：先显示按下效果（约 180ms）再执行原动作
     case "quiz-option":
-      handleQuizOption(target.dataset.value);
+      withPress(target, () => handleQuizOption(target.dataset.value));
       break;
     case "choice-option":
-      handleOpeningChoice(target.dataset.choice);
+      withPress(target, () => handleOpeningChoice(target.dataset.choice));
       break;
     case "retry-fail":
-      retryFail();
+      withPress(target, retryFail);
       break;
     case "home":
-      store.playSound("click");
-      goHome();
+      withPress(target, goHome);
       break;
     case "cert-cards":
-      goCards();
+      withPress(target, goCards);
       break;
     case "cert-home":
-      goHome();
+      withPress(target, goHome);
       break;
     default:
       break;
@@ -1161,6 +1512,30 @@ app.addEventListener("click", (e) => {
 // 启动
 // ============================================================
 renderApp();
+
+// 章节闸门：点聊天区任意位置（滑动不算）推进到下一章
+ChapterTapGate.install(app, () => store.state, () => {
+  store.playSound("click");
+  scrollChatToBottom();
+  store.continueScript();
+});
+
+// 监听聊天区滚动：滚回底部则恢复自动跟随并隐藏「新消息」气泡
+function initChatScrollWatch() {
+  if (chatScrollWatchInited) return;
+  const chat = document.getElementById("chat-container");
+  if (!chat) return; // DOM 骨架尚未生成，等 renderMessages 再次调用
+  chatScrollWatchInited = true;
+  chat.addEventListener("scroll", () => {
+    if (chatAtBottom(chat)) {
+      chatPinnedToBottom = true;
+      if (newMsgPillShown) setNewMsgPill(false);
+    } else {
+      chatPinnedToBottom = false;
+    }
+  }, { passive: true });
+}
+
 initG3ArticleGuide();
 store.subscribe(syncUI);
 syncUI();
@@ -1170,7 +1545,7 @@ window.addEventListener("pagehide", () => store.stopAllAudio());
 
 const fromHome = sessionStorage.getItem("fromHome");
 if (!fromHome) {
-  window.location.replace("index.html");
+  AppBack.navigate("index.html");
 } else {
   sessionStorage.removeItem("fromHome");
   const startChapter = Number(sessionStorage.getItem("startChapter"));
@@ -1181,3 +1556,47 @@ if (!fromHome) {
     startGame();
   }
 }
+
+// 手机物理返回键：提示 → 答题/选项面板 → 公众号/图片等覆盖层 → 退出游戏主界面
+AppBack.install(() => {
+  if (typeof GuideTip !== "undefined" && GuideTip.isActive()) {
+    GuideTip.hide();
+    g3ResumeArticleGuide();
+    return true;
+  }
+  const s = store.state;
+  if (s.quiz.show) {
+    store.hideQuiz();
+    return true;
+  }
+  if (s.multiQuiz.show) {
+    store.hideMultiQuiz();
+    return true;
+  }
+  if (s.choice.show) {
+    store.hideChoice();
+    return true;
+  }
+  if (s.overlay !== "none") {
+    // 公众号资料页有二级结构：主体页 → 资料页 → 推文页 → 聊天页
+    if (s.overlay === "oa") {
+      if (s.oaSub === "subject") {
+        s.oaSub = "profile";
+        store.notify();
+      } else {
+        openArticle();
+      }
+      return true;
+    }
+    if (g3ArticleGuide) g3ArticleGuide.clear();
+    store.deactivateHotspot();
+    store.closeOverlay();
+    // 没找完破绽就返回聊天：聊天场景提示继续有效
+    g3ClearPendingHint();
+    if (typeof GuideTip !== "undefined") GuideTip.hide();
+    g3SyncSceneHints();
+    return true;
+  }
+  // 游戏主界面：直接回关卡详情，不把当前页留在历史栈里
+  return "level.html?game=game3";
+});

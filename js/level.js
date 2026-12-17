@@ -3,10 +3,10 @@
 
 // 各游戏的章节名称（对应游戏内的 3 个环节）；章节序号 = 环节号 1~3
 const GAME_CHAPTERS = {
-  game1: ["识破 AI 假图", "识破钓鱼链接", "识破视频诈骗"],
-  game2: ["高仿公众号", "钓鱼网页", "冒牌好友"],
-  game3: ["虚假养生号", "虚假健康广告", "假专利器械"],
-  game4: ["健康谣言", "虚假通知", "气象谣言"],
+  game1: ["辨别 AI 假图", "辨别钓鱼链接", "辨别共享视频诈骗"],
+  game2: ["辨别高仿公众号", "辨别钓鱼网页", "辨别冒牌好友"],
+  game3: ["辨别虚假养生号", "辨别虚假健康广告", "辨别专利、器械号"],
+  game4: ["辨别健康谣言", "虚假通知", "气象谣言"],
 };
 
 function renderLevel() {
@@ -124,5 +124,15 @@ function renderLevel() {
         gotoWithSfx(`game${levelNum}.html`);
       }
     });
+  });
+
+  // 手机物理返回键：先关选择章节弹窗，否则回到主页
+  AppBack.install(() => {
+    if (chapterOverlay.style.display === "flex") {
+      chapterOverlay.style.display = "none";
+      return true;
+    }
+    playClickSfx();
+    return "index.html";
   });
 }

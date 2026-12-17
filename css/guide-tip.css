@@ -17,24 +17,41 @@
   /* 暗区拦截点击，避免误触到下面的游戏元素 */
 }
 
+/* 暗化层：SVG + mask 挖出多个洞（跨行文字每行一个洞），洞内保持原样；
+   用 SVG mask 而非 clip-path，避免多个洞相邻时产生自交三角形。 */
+.gtip-dim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none; /* 点击由 .gtip-holes 里的洞接管 */
+}
+.gtip-holes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .gtip-hole {
   position: absolute;
   box-sizing: border-box;
-  border: 3px solid rgba(255, 255, 255, 0.95);
+  border: 2px solid rgba(255, 255, 255, 0.95); /* 和红框同为 2px，贴合目标不显粗 */
   border-radius: 14px;
-  /* 利用超大扩散阴影把高亮区以外全部压暗，洞内保持原样 */
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.62);
   background: transparent;
-  pointer-events: auto;
+  pointer-events: auto; /* 洞内可点，触发目标点击 */
 }
 .gtip-hole.tappable {
   cursor: pointer;
 }
+/* 剧情对话用的圆形高亮块 */
+.gtip-hole.circle,
+.gtip-hole.circle .gtip-ring {
+  border-radius: 50%;
+}
 /* 呼吸发光圈：只在高亮区边缘，避免推动全屏暗化阴影重绘 */
 .gtip-ring {
   position: absolute;
-  inset: -4px;
-  border-radius: 16px;
+  inset: -3px; /* 略外扩，让呼吸光晕可见（暗化层 clip-path 按主框挖洞，光晕盖在暗区上更明显） */
+  border-radius: 12px;
   border: 2px solid rgba(255, 255, 255, 0.9);
   box-shadow: 0 0 14px rgba(255, 255, 255, 0.75);
   animation: gtip-ring-breathe 1.6s ease-in-out infinite;
@@ -95,24 +112,47 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-/* 确定按钮：绿圆白勾图标 + 白色描边；立体 + 呼吸（参考知识卡片返回按钮） */
-.gtip-confirm {
+/* ===== 破绽确认框：文字正常排布，圆形确定按钮半挂在对话框右下角（不影响文字） ===== */
+.gtip-panel.is-confirm {
+  /* 保持 flex，文字占满整行；按钮绝对定位不参与排布 */
   position: relative;
-  flex: 0 0 auto;
-  width: 46px;
-  height: 46px;
+}
+.gtip-panel.is-confirm .gtip-text {
+  /* 文字占满宽度，右下角给半挂的圆形按钮留出空间 */
+  padding-right: 18px;
+}
+
+/* 确定按钮：圆形绿底白勾，绝对定位半挂在对话框右下角（像「已通关」徽章） */
+.gtip-confirm {
+  position: absolute;
+  right: -18px;   /* 更多挂到对话框外面（更靠右） */
+  bottom: -18px;  /* 更多挂到对话框外面（更靠下） */
+  width: 52px;
+  height: 52px;
   padding: 0;
-  border: 3px solid #fff; /* 外围白边保留 */
-  border-radius: 50%;
-  background: transparent; /* 绿圆白勾由图标提供，配色不变 */
+  border: 3px solid #fff; /* 外围白边 */
+  border-radius: 50%;      /* 圆形 */
+  background-color: #8bc34a; /* 绿色 */
   cursor: pointer;
-  /* 立体：下沿 + 投影（与知识卡片返回按钮同款做法，白边和绿色不变） */
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16), 0 6px 14px rgba(0, 0, 0, 0.22);
+  /* 立体：下沿 + 投影 */
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16), 0 6px 14px rgba(0, 0, 0, 0.25);
   -webkit-tap-highlight-color: transparent;
+  /* 呼吸动画：像之前那样有节奏地轻微放大 + 投影加深，吸引点击 */
   animation: gtip-confirm-breathe 1.6s ease-in-out infinite;
   transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
-/* 顶部高光浮层：盖在图标之上，模拟返回按钮的 inset 高光 */
+@keyframes gtip-confirm-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16), 0 6px 14px rgba(0, 0, 0, 0.25);
+  }
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 5px 0 rgba(0, 0, 0, 0.16), 0 9px 18px rgba(0, 0, 0, 0.3);
+  }
+}
+/* 顶部高光浮层 */
 .gtip-confirm::after {
   content: "";
   position: absolute;
@@ -126,31 +166,19 @@
 }
 .gtip-confirm img {
   display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-}
-@keyframes gtip-confirm-breathe {
-  0%,
-  100% {
-    transform: scale(1);
-    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16), 0 6px 14px rgba(0, 0, 0, 0.22);
-  }
-  50% {
-    transform: scale(1.08);
-    box-shadow: 0 5px 0 rgba(0, 0, 0, 0.16), 0 9px 18px rgba(0, 0, 0, 0.26);
-  }
+  width: 30px;
+  height: 30px;
+  margin: 0 auto;
 }
 .gtip-confirm:active,
 .gtip-confirm.pressing {
-  animation: none;
+  animation: none; /* 按下时停呼吸，让下沉效果可见 */
   transform: translateY(3px) scale(1);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.25);
 }
 
-/* 「关闭」按钮：无底色、仅靠文字图标 + 阴影浮起，带轻微呼吸感。
-   位置由 JS 动态设置（top/left），默认在对话框右下角下方，贴顶场景放右上角。
-   白色文字 + 图标同行、加粗、字号偏大；靠文字阴影保证任意底色背景上都清晰。 */
+/* 「关闭」按钮：无底色、仅文字 + 图标，无阴影。
+   位置由 JS 动态设置（top/left），默认在对话框右下角下方，贴顶场景放右上角。 */
 .gtip-close {
   position: absolute;
   display: flex;
@@ -161,35 +189,74 @@
   border-radius: 22px;
   background: transparent; /* 去掉椭圆深色底，只留文字 + 图标 */
   color: #ffffff;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: bold;
   line-height: 1;
   cursor: pointer;
-  /* 阴影：文字/图标投影 + 轻微外发光，让无底色的白字在深浅背景上都浮起 */
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85), 0 0 10px rgba(0, 0, 0, 0.55);
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
   -webkit-tap-highlight-color: transparent;
-  animation: gtip-close-breathe 2.2s ease-in-out infinite;
 }
 .gtip-close img {
   display: block;
   width: 24px;
   height: 24px;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
 }
-@keyframes gtip-close-breathe {
-  0%,
-  100% {
-    transform: scale(1);
-    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
-  }
-  50% {
-    transform: scale(1.06);
-    filter: drop-shadow(0 3px 7px rgba(0, 0, 0, 0.65));
-  }
-}
-.gtip-close:active {
-  animation: none;
+.gtip-close:active,
+.gtip-close.pressing {
   transform: scale(0.94);
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+}
+
+/* ===== 首次点击破绽：礼花 + 星星 + 「发现破绽」大字动效 ===== */
+.gtip-celebrate {
+  position: fixed;
+  inset: 0;
+  z-index: 1000001; /* 比聚光层略高，但 pointer-events:none 不挡点击 */
+  pointer-events: none;
+  overflow: hidden;
+}
+.gtip-celebrate-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: #fff;
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  white-space: nowrap;
+  text-shadow: 0 3px 0 #e65100, 0 0 12px rgba(255, 120, 0, 0.9),
+    0 6px 20px rgba(0, 0, 0, 0.4);
+  animation: gtip-celebrate-label 2.2s ease-out forwards;
+}
+@keyframes gtip-celebrate-label {
+  0% { opacity: 0; transform: translate(-50%, -20%) scale(0.5); }
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+  35% { transform: translate(-50%, -50%) scale(1); }
+  80% { opacity: 1; transform: translate(-50%, -60%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -110%) scale(0.9); }
+}
+.gtip-celebrate-particle {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+  animation: gtip-celebrate-burst 2s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+}
+.gtip-celebrate-particle.star {
+  color: #ffd54f;
+  font-size: 26px;
+  line-height: 1;
+  text-shadow: 0 0 8px rgba(255, 213, 79, 0.9), 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+.gtip-celebrate-particle.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: 0 0 8px currentColor;
+}
+@keyframes gtip-celebrate-burst {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2) rotate(0deg); }
+  10% { opacity: 1; }
+  65% { opacity: 1; transform: translate(calc(-50% + var(--dx) * 0.85), calc(-50% + var(--dy) * 0.85 + 18px)) scale(0.9) rotate(calc(var(--rot) * 0.7)); }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 40px))
+      scale(0.6) rotate(var(--rot));
+  }
 }

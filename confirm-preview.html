@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>确认框样式预览</title>
+<link rel="stylesheet" href="css/guide-tip.css">
+<style>
+  body{margin:0;font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:#333;}
+  .mockup{width:414px;max-width:100vw;height:760px;margin:0 auto;background:
+    linear-gradient(135deg,#5a6b7a,#2b3a48);position:relative;overflow:hidden;}
+  .hint{position:absolute;top:12px;left:12px;color:#fff;font-size:13px;z-index:10}
+</style>
+</head>
+<body>
+<div class="mockup">
+  <div class="hint">确认框样式预览（自动弹出）</div>
+</div>
+<script src="js/guide-tip.js"></script>
+<script>
+  // 造一个假的“高亮目标”（雪山图占位），然后弹出确认框
+  var target = document.createElement('div');
+  target.style.cssText = 'position:absolute;top:40px;left:30px;width:180px;height:120px;border-radius:14px;background:#cfd8e0';
+  document.querySelector('.mockup').appendChild(target);
+  setTimeout(function(){
+    GuideTip.show(target, {
+      text: '发现破绽：桂林根本没有这么大的雪山！',
+      mode: 'confirm',
+      pad: 4,
+      noScroll: true,
+      onConfirm: function(){}
+    });
+  }, 300);
+</script>
+</body>
+</html>

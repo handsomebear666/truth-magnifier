@@ -159,13 +159,13 @@ function clearGuideTimers() {
 //   5 秒未点击 或 点击 5 次非目标区域 → 出现高亮引导；
 //   聊天界面每次点击都会重置 5 秒计时（玩家正在操作时不被打断）。
 // 核查页（inspector/taobao/facetime）仍走各自 8 秒 / 5 次点错机制。
-const CHAT_GUIDE_IDLE_MS = 5000;
+const CHAT_GUIDE_IDLE_MS = 8000;
 const CHAT_GUIDE_WRONG_THRESHOLD = 5;
 
 // 按当前关卡算出聊天界面应高亮的目标（关卡1=水怪图，关卡2=三姑链接，关卡3=老爸链接）
 function chatGuideTarget() {
   const s = store.state;
-  if (s.scriptPlaying || s.activeOverlay !== "none") return null;
+  if (s.scriptPlaying || s.awaitingContinue || s.activeOverlay !== "none") return null;
   const lv = s.currentLevel;
   if (lv === 1) {
     if (s.triggeredImages.includes(monsterImg)) return null;
@@ -193,8 +193,8 @@ function chatGuideTarget() {
       el,
       text:
         type === "taobao"
-          ? "点击三姑发的链接，进去找找破绽~"
-          : "点击老爸发的会议链接，进去找找破绽~",
+          ? "点击三姑发的链接，进去看看吧~"
+          : "点击老爸发的会议链接，进去看看吧~",
       pad: 8,
       onTargetClick: () => handleLinkClick(type),
     };
@@ -221,7 +221,7 @@ function resetChatGuideIdle() {
   if (g1ChatGuideTimer) clearTimeout(g1ChatGuideTimer);
   g1ChatGuideTimer = null;
   const s = store.state;
-  if (s.scriptPlaying || s.activeOverlay !== "none") return;
+  if (s.scriptPlaying || s.awaitingContinue || s.activeOverlay !== "none") return;
   g1ChatGuideTimer = setTimeout(() => {
     g1ChatGuideTimer = null;
     showChatGuide();
@@ -230,17 +230,8 @@ function resetChatGuideIdle() {
 
 // 聊天界面点击了非目标区域：累计 5 次触发引导；每次点击重置 5 秒计时
 function onChatWrongClick() {
-  const s = store.state;
-  if (s.scriptPlaying || s.activeOverlay !== "none") return;
-  g1ChatClickCount += 1;
-  if (g1ChatClickCount >= CHAT_GUIDE_WRONG_THRESHOLD) {
-    g1ChatClickCount = 0;
-    if (g1ChatGuideTimer) clearTimeout(g1ChatGuideTimer);
-    g1ChatGuideTimer = null;
-    showChatGuide();
-    return;
-  }
-  resetChatGuideIdle();
+  // 新规则：不再「点错 5 次立即弹」，也不因点错重置计时；
+  // 只在 8 秒内始终没点到目标时才由 resetChatGuideIdle 的计时触发提示。
 }
 
 // 兼容原调用点（剧情播完后启动聊天引导计时，不再秒出）
@@ -262,13 +253,9 @@ function resetInspectIdle() {
   }, 8000);
 }
 
-// 场景3：点错累计 5 次 → 聚光灯引导高亮一个未点到的破绽
+// 场景3：新规则——不再「点错 5 次立即弹」，只按 8 秒无操作计时触发
 function onInspectWrongClick() {
-  g1WrongClickCount += 1;
-  if (g1WrongClickCount >= 5) {
-    g1WrongClickCount = 0;
-    showInspectTargetGuide();
-  }
+  // 8 秒计时由 resetInspectIdle 管理，点错不触发即时提示
 }
 
 // 找出一个尚未点到的破绽，聚光灯高亮它；点亮点亮的区域后判定该破绽
@@ -326,6 +313,14 @@ function renderApp() {
     </div>
 
     <div id="chat-container" class="chat-container"></div>
+    <button id="new-msg-pill" class="new-msg-pill" data-action="scroll-bottom">
+      <span class="new-msg-arrow">↓</span> 新消息
+    </button>
+
+    <div id="chapter-gate-hint" class="chapter-gate-hint">
+      <img class="gate-hand" src="assets/common/guide-hand.svg" alt="" />
+      <span class="gate-label">点击屏幕继续闯关</span>
+    </div>
 
     <div id="drawer-overlay" class="drawer-overlay"></div>
     <div id="game-action-area" class="game-action-area" style="display:none">
@@ -473,6 +468,27 @@ function messageHtml(msg) {
 }
 
 let lastMsgSig = null;
+// 玩家是否停留在聊天底部。上滑回看旧消息时不再强制拉回底部，避免被新消息顶掉正在看的内容。
+let chatPinnedToBottom = true;
+let newMsgPillShown = false;
+
+function chatAtBottom(chat) {
+  return chat.scrollHeight - chat.scrollTop - chat.clientHeight < 60;
+}
+
+function setNewMsgPill(show) {
+  const pill = document.getElementById("new-msg-pill");
+  if (pill) pill.classList.toggle("show", !!show);
+  newMsgPillShown = !!show;
+}
+
+function scrollChatToBottom() {
+  const chat = document.getElementById("chat-container");
+  if (!chat) return;
+  chat.scrollTop = chat.scrollHeight;
+  chatPinnedToBottom = true;
+  setNewMsgPill(false);
+}
 
 function renderMessages() {
   const chat = document.getElementById("chat-container");
@@ -481,18 +497,24 @@ function renderMessages() {
   // triggeredImages 数量进入签名：图片剧情触发锁定后能重渲染，去掉缩略图的可点击属性
   const sig = `${store.state.triggeredImages.length}|` + visible.map((m) => `${m.id}:${m.hidden}:${m.extraClass || ""}`).join("|");
   if (sig === lastMsgSig) return;
+
+  const wasAtBottom = chatPinnedToBottom && chatAtBottom(chat);
+  const prevScrollTop = chat.scrollTop;
   lastMsgSig = sig;
   chat.innerHTML = visible.map(messageHtml).join("");
 
-  const scrollToBottom = () => {
-    chat.scrollTop = chat.scrollHeight;
-  };
-  scrollToBottom();
-  // 图片消息加载完前高度是 0，撑开后会顶掉底部内容，加载完再滚一次到底
-  requestAnimationFrame(scrollToBottom);
-  chat.querySelectorAll("img").forEach((img) => {
-    if (!img.complete) img.addEventListener("load", scrollToBottom, { once: true });
-  });
+  if (wasAtBottom) {
+    scrollChatToBottom();
+    // 图片消息加载完前高度是 0，撑开后会顶掉底部内容，加载完再滚一次到底
+    requestAnimationFrame(scrollChatToBottom);
+    chat.querySelectorAll("img").forEach((img) => {
+      if (!img.complete) img.addEventListener("load", scrollChatToBottom, { once: true });
+    });
+  } else {
+    // 玩家正在上滑回看：保留原滚动位置，只提示有新消息
+    chat.scrollTop = prevScrollTop;
+    setNewMsgPill(true);
+  }
 }
 
 // ============================================================
@@ -719,11 +741,23 @@ function checkAutoClose() {
   }
 }
 
+function updateContinueGate() {
+  const gate = document.getElementById("chapter-gate-hint");
+  if (!gate) return;
+  // 只在章节卡点等待、且没有核查页/抽屉/结算弹窗遮挡时显示
+  const blocked =
+    store.state.activeOverlay !== "none" ||
+    store.state.showDrawer ||
+    (typeof GuideTip !== "undefined" && GuideTip.isActive());
+  gate.classList.toggle("show", !!store.state.awaitingContinue && !blocked);
+}
+
 function syncUI() {
   checkAutoClose();
   updateLoading();
   updateHeaderChatBottom();
   renderMessages();
+  updateContinueGate();
   updateDrawer();
   updateResult();
   updateInspector();
@@ -736,6 +770,8 @@ function syncUI() {
 // ============================================================
 function startGame() {
   store.resetGame();
+  chatPinnedToBottom = true;
+  setNewMsgPill(false);
   store.playSound("click");
   store.playSound("bgm");
   clearGuideTimers();
@@ -769,6 +805,8 @@ const G1_CH2_RESULT = [
 // 从指定章节开始：前面章节的剧情铺成聊天记录，目标章节正常游玩
 function startFromChapter(chapter) {
   store.resetGame();
+  chatPinnedToBottom = true;
+  setNewMsgPill(false);
   store.playSound("click");
   store.playSound("bgm");
   clearGuideTimers();
@@ -785,6 +823,22 @@ function startFromChapter(chapter) {
     // 第2章：引出剧情 + 正确结局
     store.seedHistory(GAME_STORY.level2_opening);
     store.seedHistory(G1_CH2_RESULT);
+  }
+
+  // 选章节跳过的前置关卡：破绽视为全部已找到并标红框，
+  // 点开图片/链接可回看「发现破绽」确认框（和 game4 逻辑一致）。
+  if (chapter >= 2) {
+    const ins = store.state.flaws.inspector;
+    ins.mountain = ins.billboard = ins.ai = true;
+    ins.isOpen = true;
+    if (!store.state.triggeredImages.includes(monsterImg)) {
+      store.state.triggeredImages.push(monsterImg);
+    }
+  }
+  if (chapter >= 3) {
+    const tb = store.state.flaws.taobao;
+    tb.url = tb.countdown = tb.password = true;
+    tb.isOpen = true;
   }
 
   // 从目标章节开始正常交互
@@ -893,7 +947,7 @@ function handleResultAction(action) {
   } else if (action === "cards") {
     leaveGame();
     store.state.activeOverlay = "none";
-    window.location.replace("cards.html?game=game1");
+    AppBack.navigate("cards.html?game=game1");
   }
 }
 
@@ -907,13 +961,13 @@ function leaveGame() {
 // 返回对应关卡详情页（游戏内左上角返回键）
 function goDetail() {
   leaveGame();
-  window.location.replace("level.html?game=game1");
+  AppBack.navigate("level.html?game=game1");
 }
 
 // 返回主页（结算弹窗的返回按钮）
 function goHome() {
   leaveGame();
-  window.location.replace("index.html");
+  AppBack.navigate("index.html");
 }
 
 // 场景2：点中破绽红框范围时，先弹聚光灯引导（带「确定」按钮），点确定后才真正画红框
@@ -1046,6 +1100,8 @@ function closeFacetime() {
   store.playSound("click");
   store.state.activeOverlay = "none";
   store.notify();
+  // 没找完破绽就返回聊天：聊天引导继续有效
+  resetChatGuideIdle();
   // 原 Vue 中“结束”按钮位于带 reveal 事件的 header 内部，
   // 点击后会冒泡触发 header 的 reveal('channel')，这里保持一致
   revealFacetime("channel");
@@ -1058,7 +1114,7 @@ app.addEventListener("click", (e) => {
   // 图片点击 → 放大查看（剧情播放期间不允许点击，等这一段剧情走完）
   const img = e.target.closest(".msg-image");
   if (img) {
-    if (store.state.scriptPlaying) return;
+    if (store.state.scriptPlaying || store.state.awaitingContinue) return;
     handleImageClick(img.dataset.imageSrc || img.src);
     return;
   }
@@ -1099,7 +1155,9 @@ app.addEventListener("click", (e) => {
 
   const action = actionable.dataset.action;
 
-  if (action === "back") {
+  if (action === "scroll-bottom") {
+    scrollChatToBottom();
+  } else if (action === "back") {
     goDetail();
   } else if (action === "inspector-close") {
     if (g1InspectIdleTimer) {
@@ -1109,11 +1167,14 @@ app.addEventListener("click", (e) => {
     if (typeof GuideTip !== "undefined") GuideTip.hide();
     store.state.activeOverlay = "none";
     store.notify();
+    // 没找完破绽就返回聊天：聊天界面的「点图/点链接」提示继续有效
+    resetChatGuideIdle();
   } else if (action === "taobao-close") {
     store.playSound("click");
     g1TaobaoGuide.clear();
     store.state.activeOverlay = "none";
     store.notify();
+    resetChatGuideIdle();
   } else if (action === "facetime-close") {
     g1FacetimeGuide.clear();
     closeFacetime();
@@ -1124,12 +1185,14 @@ app.addEventListener("click", (e) => {
   } else if (action === "reveal-facetime") {
     revealFacetime(actionable.dataset.key, actionable);
   } else if (action === "choice") {
-    store.playSound("click");
-    store.state.showDrawer = false;
-    store.notify();
-    handleChoice(actionable.dataset.value);
+    withPress(actionable, () => {
+      store.playSound("click");
+      store.state.showDrawer = false;
+      store.notify();
+      handleChoice(actionable.dataset.value);
+    });
   } else if (action === "replay" || action === "home" || action === "cards") {
-    handleResultAction(action);
+    withPress(actionable, () => handleResultAction(action));
   }
 });
 
@@ -1137,12 +1200,34 @@ app.addEventListener("click", (e) => {
 // 启动
 // ============================================================
 renderApp();
+
+// 章节闸门：点聊天区任意位置（滑动不算）推进到下一章
+ChapterTapGate.install(document.getElementById("game1-app"), () => store.state, () => {
+  store.playSound("click");
+  scrollChatToBottom();
+  store.continueScript();
+});
+
+// 监听聊天区滚动：滚回底部则恢复自动跟随并隐藏「新消息」气泡
+(function bindChatScroll() {
+  const chat = document.getElementById("chat-container");
+  if (!chat) return;
+  chat.addEventListener("scroll", () => {
+    if (chatAtBottom(chat)) {
+      chatPinnedToBottom = true;
+      if (newMsgPillShown) setNewMsgPill(false);
+    } else {
+      chatPinnedToBottom = false;
+    }
+  }, { passive: true });
+})();
+
 store.subscribe(syncUI);
 syncUI();
 
 const fromHome = sessionStorage.getItem("fromHome");
 if (!fromHome) {
-  window.location.replace("index.html");
+  AppBack.navigate("index.html");
 } else {
   sessionStorage.removeItem("fromHome");
   const startChapter = Number(sessionStorage.getItem("startChapter"));
@@ -1153,3 +1238,46 @@ if (!fromHome) {
     startGame();
   }
 }
+
+// 手机物理返回键：提示 → 结算 → 各核查页 → 选项抽屉 → 退出游戏主界面
+AppBack.install(() => {
+  if (typeof GuideTip !== "undefined" && GuideTip.isActive()) {
+    GuideTip.hide();
+    return true;
+  }
+  const s = store.state;
+  if (s.activeOverlay === "result") {
+    s.activeOverlay = "none";
+    store.notify();
+    return true;
+  }
+  if (s.activeOverlay === "inspector") {
+    if (g1InspectIdleTimer) {
+      clearTimeout(g1InspectIdleTimer);
+      g1InspectIdleTimer = null;
+    }
+    s.activeOverlay = "none";
+    store.notify();
+    resetChatGuideIdle(); // 未找完就返回：聊天引导继续有效
+    return true;
+  }
+  if (s.activeOverlay === "taobao") {
+    if (g1TaobaoGuide) g1TaobaoGuide.clear();
+    s.activeOverlay = "none";
+    store.notify();
+    resetChatGuideIdle();
+    return true;
+  }
+  if (s.activeOverlay === "facetime") {
+    if (g1FacetimeGuide) g1FacetimeGuide.clear();
+    closeFacetime();
+    return true;
+  }
+  if (s.showDrawer) {
+    s.showDrawer = false;
+    store.notify();
+    return true;
+  }
+  // 游戏主界面：直接回关卡详情，不把当前页留在历史栈里
+  return "level.html?game=game1";
+});

@@ -331,7 +331,9 @@
     0 8px 14px rgba(0, 0, 0, 0.12);
 }
 .action-btn.outline:active,
-.action-btn.solid:active {
+.action-btn.outline.pressed,
+.action-btn.solid:active,
+.action-btn.solid.pressed {
   transform: translateY(3px);
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 #2aab73,
     0 3px 6px rgba(0, 0, 0, 0.12);
@@ -991,7 +993,7 @@
   padding: 0 16px;
   min-height: 46px;
   border-radius: 26px;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 900;
   letter-spacing: 1px;
   text-shadow: 0 2px 2px rgba(0, 0, 0, 0.1);
@@ -1004,7 +1006,8 @@
   box-sizing: border-box;
   align-self: center;
 }
-.ctrl-btn:active {
+.ctrl-btn:active,
+.ctrl-btn.pressed {
   transform: translateY(3px);
 }
 

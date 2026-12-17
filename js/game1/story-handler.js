@@ -3,6 +3,8 @@
 // 依赖 js/game1/store.js、js/game1/story.js、js/game1/assets.js（先于本文件加载）
 
 function handleChoice(val) {
+  // 选完选项后剧情要一次性滚到新消息位置；之后玩家上滑回看不会再被弹回
+  if (typeof scrollChatToBottom === "function") scrollChatToBottom();
   // ----------- 第一关 -----------
   if (val === "L1_A") {
     store.pushMessage({
@@ -58,7 +60,7 @@ function handleChoice(val) {
     store.setGameTimeout(() => {
       store.pushMessage({
         sender: "老爸",
-        text: "AI生成的图片和真的一样，不细看都看不出来",
+        text: "AI生成的图片和真的一样，不细看都看不出来！",
       });
     }, 8500);
     store.setGameTimeout(() => {
@@ -67,11 +69,14 @@ function handleChoice(val) {
         text: "学到了学到了，以后遇到反常理的图片要仔细看看，免得被蒙住了！",
       });
     }, 10000);
+    // 第一章（水怪图）剧情播完 → 章节卡点：等玩家点任意位置才进入第二章（三姑钓鱼链接）
     store.setGameTimeout(() => {
-      store.state.currentLevel = 2;
-      store.playScript(GAME_STORY.level2_opening, () => {
-        store.state.flaws.taobao.isOpen = true;
-        scheduleChatLinkGuide("taobao");
+      store.gateBeforeChapter(() => {
+        store.state.currentLevel = 2;
+        store.playScript(GAME_STORY.level2_opening, () => {
+          store.state.flaws.taobao.isOpen = true;
+          scheduleChatLinkGuide("taobao");
+        });
       });
     }, 14500);
   }
@@ -137,11 +142,14 @@ function handleChoice(val) {
         isMe: true,
       });
     }, 12000);
+    // 第二章（钓鱼链接）剧情播完 → 章节卡点：等玩家点任意位置才进入第三章（视频诈骗）
     store.setGameTimeout(() => {
-      store.state.currentLevel = 3;
-      store.playScript(GAME_STORY.level3_opening, () => {
-        store.state.flaws.facetime.isOpen = true;
-        scheduleChatLinkGuide("facetime");
+      store.gateBeforeChapter(() => {
+        store.state.currentLevel = 3;
+        store.playScript(GAME_STORY.level3_opening, () => {
+          store.state.flaws.facetime.isOpen = true;
+          scheduleChatLinkGuide("facetime");
+        });
       });
     }, 17500);
   }

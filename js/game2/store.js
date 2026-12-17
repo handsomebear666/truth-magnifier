@@ -202,7 +202,8 @@ function createStore() {
     isTyping: false, // 原 Pinia state 中的字段，实际打字状态由 DialogueUI 本地管理
     showPhoneSystem: false,
     activePhonePage: "chat",
-    previousPhonePage: null, // 记录上一个页面
+    previousPhonePage: null, // 兼容旧代码：记录上一个页面
+    phonePageStack: [], // 手机模拟器的页面栈，支持物理返回键逐层回退
     showHintBtn: false,
     showSmsPopup: false,
     showActionSheet: false,
@@ -246,12 +247,24 @@ function createStore() {
     audioEngine.startBgm();
   };
 
+  // 点击音 80ms 去重：选项/按钮点击可能同时走到 playSound 和 playClickAudio，
+  // 不去重会听到两声（和 game4 的规则保持一致）。
+  let lastClickSoundAt = 0;
+  const playClickOnce = () => {
+    const now = Date.now();
+    if (now - lastClickSoundAt < 80) return false;
+    lastClickSoundAt = now;
+    audioEngine.playOneShot("click");
+    return true;
+  };
+
   const playSound = (type) => {
-    audioEngine.playOneShot(type);
+    if (type === "click") playClickOnce();
+    else audioEngine.playOneShot(type);
   };
 
   const playClickAudio = () => {
-    audioEngine.playOneShot("click");
+    playClickOnce();
     tryPlayBGM();
   };
 
@@ -274,6 +287,7 @@ function createStore() {
     state.showPhoneSystem = false;
     state.activePhonePage = "chat";
     state.previousPhonePage = null;
+    state.phonePageStack = [];
     state.showHintBtn = false;
     state.showSmsPopup = false;
     state.showActionSheet = false;
@@ -300,6 +314,8 @@ function createStore() {
       state.level2Solved = false;
       state.showPhoneSystem = false;
       state.showHintBtn = false;
+      state.phonePageStack = [];
+      state.previousPhonePage = null;
       state.showSmsPopup = false;
       state.foundFlawsL1 = [];
       state.foundFlawsL3 = [];
@@ -315,6 +331,8 @@ function createStore() {
       state.level2Solved = false;
       state.showPhoneSystem = true;
       state.activePhonePage = "welfare";
+      state.phonePageStack = [];
+      state.previousPhonePage = null;
       state.showHintBtn = true;
       state.showSmsPopup = false;
       state.isGameOver = false;
@@ -341,22 +359,30 @@ function createStore() {
     notify();
   };
 
-  // 页面导航（记录上一个页面）
+  // 手机内页面导航：用栈记录完整路径，物理返回键可以逐层回退
   const navigatePhone = (page) => {
-    state.previousPhonePage = state.activePhonePage;
+    if (state.showPhoneSystem && state.activePhonePage !== page) {
+      state.phonePageStack.push(state.activePhonePage);
+      state.previousPhonePage = state.activePhonePage;
+    } else if (!state.showPhoneSystem) {
+      state.phonePageStack = [];
+      state.previousPhonePage = null;
+    }
     state.activePhonePage = page;
     notify();
   };
 
-  // 返回上一个页面
+  // 返回上一个手机页面；没有上一层时关闭手机、回到剧情对话
   const returnToPrevious = () => {
-    if (state.previousPhonePage) {
-      state.activePhonePage = state.previousPhonePage;
-      state.previousPhonePage = null;
+    if (state.phonePageStack.length) {
+      state.activePhonePage = state.phonePageStack.pop();
+      state.previousPhonePage = state.phonePageStack.length
+        ? state.phonePageStack[state.phonePageStack.length - 1]
+        : null;
+      notify();
     } else {
       returnToDialogue();
     }
-    notify();
   };
 
   const nextLine = (id) => {
@@ -376,6 +402,9 @@ function createStore() {
 
   const togglePhone = () => {
     playClickAudio();
+    // 每次从剧情进入微信都从干净的一层开始
+    state.phonePageStack = [];
+    state.previousPhonePage = null;
     state.showPhoneSystem = true;
     state.showHintBtn = true;
 
@@ -404,6 +433,8 @@ function createStore() {
     state.showPhoneSystem = false;
     state.showHintBtn = false;
     state.showSmsPopup = false;
+    state.phonePageStack = [];
+    state.previousPhonePage = null;
     notify();
   };
 
@@ -442,7 +473,10 @@ function createStore() {
   const triggerL3Debunk = (type) => {
     if (state.gameLevel < 3 || state.foundFlawsL3.includes(type)) return;
     state.foundFlawsL3.push(type);
-    if (type === "real") {
+    if (type === "real" && state.activePhonePage !== "real-profile") {
+      // 搜索结果 → 真张大姐资料页也算一层，物理返回要能退回搜索页。
+      state.phonePageStack.push(state.activePhonePage);
+      state.previousPhonePage = state.activePhonePage;
       state.activePhonePage = "real-profile";
     }
     // 找齐关键破绽即可通关，不依赖发现顺序，也不依赖已删除的 info 破绽。
@@ -451,10 +485,9 @@ function createStore() {
       L3_KEY_FLAWS.includes(type) &&
       L3_KEY_FLAWS.every((key) => state.foundFlawsL3.includes(key))
     ) {
-      setGameTimeout(() => {
-        returnToDialogue();
-        nextLine(16);
-      }, 2500);
+      // 找齐关键破绽后立即回对话，不再在资料页停留
+      returnToDialogue();
+      nextLine(16);
     }
     notify();
   };

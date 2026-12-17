@@ -219,6 +219,7 @@ function createStore() {
   const state = {
     activeOverlay: "loading",
     scriptPlaying: false, // 剧情自动播放中：提示按钮只提示先看看聊天，不剧透后续操作
+    awaitingContinue: false, // 一段剧情播完，等玩家点「继续」才推进下一关
     currentLevel: 0,
     messages: [],
     inspectorBanner: "", // 水怪图顶部横幅文案：警示语 / 点击破绽后的反馈（不走绿色气泡）
@@ -233,6 +234,8 @@ function createStore() {
 
   // ----- 定时器管理 -----
   let timers = [];
+  // 待玩家确认后才执行的剧情续接回调（点「继续」触发）
+  let pendingContinue = null;
 
   // 订阅者（由 main.js 注册，用于状态变化后刷新界面）
   const listeners = new Set();
@@ -254,6 +257,8 @@ function createStore() {
     timers.forEach((timer) => clearTimeout(timer));
     timers = [];
     state.scriptPlaying = false;
+    state.awaitingContinue = false;
+    pendingContinue = null;
   };
 
   // ----- 游戏重置 -----
@@ -321,8 +326,11 @@ function createStore() {
   };
 
   // ----- 剧本播放引擎 -----
+  // 一段消息播完后按原节奏自动推进（章节之间的卡点由 story-handler 的 gateBeforeChapter 控制）
   const playScript = (scriptArray, onComplete) => {
     state.scriptPlaying = true;
+    state.awaitingContinue = false;
+    pendingContinue = null;
     let maxDelay = 0;
     scriptArray.forEach((item) => {
       setGameTimeout(() => {
@@ -341,7 +349,27 @@ function createStore() {
     setGameTimeout(() => {
       state.scriptPlaying = false;
       if (onComplete) onComplete();
+      notify();
     }, maxDelay + 1500);
+  };
+
+  // 章节卡点：玩家看完本章剧情后，停在这里等点击任意位置才进入下一章。
+  // 与「选择章节」的节点一一对应，一个章节只在结束时卡一次。
+  const gateBeforeChapter = (callback) => {
+    pendingContinue = callback;
+    state.awaitingContinue = true;
+    notify();
+  };
+
+  // 玩家点「继续」：执行挂起的后续剧情（进入下一关/弹选项等）
+  const continueScript = () => {
+    if (!state.awaitingContinue || typeof pendingContinue !== "function") return false;
+    const cb = pendingContinue;
+    pendingContinue = null;
+    state.awaitingContinue = false;
+    notify();
+    cb();
+    return true;
   };
 
   // ----- 撤回消息 -----
@@ -399,6 +427,8 @@ function createStore() {
     pushMessage,
     seedHistory,
     playScript,
+    continueScript,
+    gateBeforeChapter,
     hideMessageByKeyword,
     showResult,
     stopAllAudio,

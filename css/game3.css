@@ -368,7 +368,7 @@
   width: 100%;
   min-height: 48px;
   padding: 10px 8px;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: normal;
   line-height: 1.3;
   color: #fff;
@@ -381,7 +381,8 @@
   transition: transform 0.1s ease, box-shadow 0.1s ease;
   -webkit-tap-highlight-color: transparent;
 }
-.task-bar-btn:active {
+.task-bar-btn:active,
+.task-bar-btn.pressed {
   transform: translateY(3px);
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 #2aab73,
     0 3px 6px rgba(0, 0, 0, 0.12);
@@ -443,7 +444,7 @@
   width: 100%;
   min-height: 48px;
   padding: 10px 12px;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: normal;
   line-height: 1.3;
   text-align: center;
@@ -458,7 +459,8 @@
   transition: transform 0.1s ease, box-shadow 0.1s ease;
   -webkit-tap-highlight-color: transparent;
 }
-.quiz-option:active {
+.quiz-option:active,
+.quiz-option.pressed {
   transform: translateY(3px);
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 #2aab73,
     0 3px 6px rgba(0, 0, 0, 0.12);
@@ -927,9 +929,10 @@
   color: #333;
   text-align: right;
 }
+/* 主体类型「个人」不再标红加粗，和普通字段一样普通字体 */
 .oa-info-row.key .oa-info-val {
-  color: #cf1322;
-  font-weight: bold;
+  color: #333;
+  font-weight: normal;
 }
 /* 可点击的信息行（主体类型）：点击后弹出选择题 */
 .oa-info-row.clickable {
@@ -1329,7 +1332,7 @@
   padding: 0 16px;
   min-height: 46px;
   border-radius: 26px;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 900;
   letter-spacing: 1px;
   text-shadow: 0 2px 2px rgba(0, 0, 0, 0.1);
@@ -1342,7 +1345,8 @@
   box-sizing: border-box;
   align-self: center;
 }
-.ctrl-btn:active {
+.ctrl-btn:active,
+.ctrl-btn.pressed {
   transform: translateY(3px);
 }
 .retry-fail-btn {
@@ -1533,12 +1537,23 @@
   border-color: #3cc98f;
   color: #fff;
   opacity: 1;
+  /* 正确状态阴影保持绿色（与 .quiz-option 一致） */
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 #2aab73,
+    0 8px 14px rgba(0, 0, 0, 0.12);
 }
 .multi-option.mopt-wrong {
   background: #ff8b7b;
   border-color: #e56858;
   color: #fff;
   opacity: 1;
+  /* 立体下沿也要跟着变红，否则点错后背景红了、阴影还是绿的 */
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 #e56858,
+    0 8px 14px rgba(0, 0, 0, 0.12);
+}
+.multi-option.mopt-wrong:active,
+.multi-option.mopt-wrong.pressed {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 1px 0 #e56858,
+    0 3px 6px rgba(0, 0, 0, 0.12);
 }
 .multi-option:disabled {
   cursor: default;

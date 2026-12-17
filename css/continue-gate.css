@@ -1,0 +1,79 @@
+/* 章节闸门：本章剧情播完后停住，等玩家点任意位置才进入下一章。
+   提示是纯视觉层（不拦截触摸，玩家仍可滑动查看聊天）：手指图标 +「点击继续闯关」。
+   无矩形背景，仅靠图标/文字自身的阴影在任意底色上都清晰；手指图标带呼吸动画。 */
+
+.chapter-gate-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 8px; /* 落在底部输入栏内（红框位置） */
+  transform: translateX(-50%);
+  z-index: 25; /* 高于输入栏(z-index:20)，确保不被遮挡 */
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  pointer-events: none; /* 点击/滑动穿透到聊天区 */
+}
+.chapter-gate-hint.show {
+  display: flex;
+}
+.chapter-gate-hint .gate-hand {
+  width: 58px;
+  height: 58px;
+  display: block;
+  /* 手指本身白色，靠投影在深浅背景上都看得清 */
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55))
+    drop-shadow(0 0 8px rgba(0, 0, 0, 0.4));
+  animation: gate-hand-breathe 1.4s ease-in-out infinite;
+}
+.chapter-gate-hint .gate-label {
+  color: #fff;
+  font-size: 19px;
+  font-weight: bold;
+  white-space: nowrap;
+  letter-spacing: 0.5px;
+  /* 文字描边 + 阴影，无底色也能看清 */
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.7);
+}
+@keyframes gate-hand-breathe {
+  0%,
+  100% {
+    transform: scale(1) translateY(0);
+  }
+  50% {
+    transform: scale(1.1) translateY(-5px);
+  }
+}
+
+/* 玩家上滑回看时，新消息不强制拉到底部，用气泡提示可点回底部。
+   样式参考微信「跳转到最新消息」：白底胶囊 + 绿色描边/文字 + 向下箭头。 */
+.new-msg-pill {
+  position: absolute;
+  right: 16px;
+  bottom: 72px;
+  z-index: 12;
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 16px;
+  border: 1.5px solid #07c160;
+  border-radius: 20px;
+  background: #ffffff;
+  color: #07c160;
+  font-size: 15px;
+  font-weight: 500;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.new-msg-pill.show {
+  display: inline-flex;
+}
+.new-msg-pill .new-msg-arrow {
+  font-size: 16px;
+  line-height: 1;
+}
+.new-msg-pill:active {
+  transform: scale(0.95);
+}

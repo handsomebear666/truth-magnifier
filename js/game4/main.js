@@ -102,12 +102,9 @@ function resetInspectIdle4() {
   }, 8000);
 }
 
+// 新规则：不再「点错 5 次立即弹」，只按 8 秒无操作计时触发
 function onInspectWrongClick4() {
-  g4WrongClickCount += 1;
-  if (g4WrongClickCount >= 5) {
-    g4WrongClickCount = 0;
-    showInspectTargetGuide4();
-  }
+  // 8 秒计时由 resetInspectIdle4 管理，点错不触发即时提示
 }
 
 function showInspectTargetGuide4() {
@@ -116,15 +113,22 @@ function showInspectTargetGuide4() {
   const pair = nextUnfoundFlaw4(s.inspectLevel, s.foundFlaws);
   if (!pair) return;
   const [key, tip] = pair;
-  const target =
-    document.querySelector(`.g4-hotspot[data-flaw="${key}"]`) ||
-    document.querySelector(`.g4-mock-block[data-flaw="${key}"]`);
+  // 同一破绽可能有多个独立热区（如 inside 的「内部消息/看完删除」是两块），
+  // 全部高亮：第一个作为 target，其余作为 relatedTargets 一起框出来。
+  const allTargets = Array.from(
+    document.querySelectorAll(
+      `.g4-hotspot[data-flaw="${key}"], .g4-mock-block[data-flaw="${key}"]`,
+    ),
+  );
+  const target = allTargets[0];
   if (!target) return;
+  const relatedTargets = allTargets.slice(1);
   const flawDef = (GAME_STORY.levels[s.inspectLevel] || {}).flaws || [];
   const flawDetail = flawDef.find((f) => f.id === key);
   GuideTip.show(target, {
     text: tip,
     mode: "clickTarget",
+    relatedTargets,
     pad: 14,
     // 点击高亮目标后弹「发现破绽：xxx」带确定对话框，点确定后才画红框
     confirmText: `发现破绽：${g4ReviewText((flawDetail && flawDetail.tip) || tip)}`,
@@ -152,6 +156,13 @@ function renderApp() {
         </div>
 
         <div id="chat-container" class="chat-container"></div>
+        <button id="new-msg-pill" class="new-msg-pill" data-action="scroll-bottom">
+          <span class="new-msg-arrow">↓</span> 新消息
+        </button>
+        <div id="chapter-gate-hint" class="chapter-gate-hint">
+          <img class="gate-hand" src="assets/common/guide-hand.svg" alt="" />
+          <span class="gate-label">点击屏幕继续闯关</span>
+        </div>
 
         <div id="choice-dim" class="task-bar-dim" style="display:none"></div>
         <div id="choice-bar" class="task-bar choice-bar" style="display:none"></div>
@@ -216,18 +227,39 @@ function messageHtml(msg) {
 }
 
 let renderedIds = [];
+let chatScrollWatchInited = false;
+// 玩家是否停留在聊天底部：上滑回看时不被新消息顶走，只显示「新消息」提醒（同 game1/game3）
+let chatPinnedToBottom = true;
+let newMsgPillShown = false;
+
+function chatAtBottom(chat) {
+  return chat.scrollHeight - chat.scrollTop - chat.clientHeight < 60;
+}
+function setNewMsgPill(show) {
+  const pill = document.getElementById("new-msg-pill");
+  if (pill) pill.classList.toggle("show", !!show);
+  newMsgPillShown = !!show;
+}
 function scrollChatToBottom() {
   const chat = document.getElementById("chat-container");
-  if (chat) chat.scrollTop = chat.scrollHeight;
+  if (!chat) return;
+  chat.scrollTop = chat.scrollHeight;
+  chatPinnedToBottom = true;
+  setNewMsgPill(false);
 }
 
 function renderMessages() {
   const chat = document.getElementById("chat-container");
   if (!chat) return;
+  initChatScrollWatch();
   const visible = store.state.messages.filter((m) => !m.hidden);
   const ids = visible.map((m) => m.id);
   const samePrefix =
     ids.length >= renderedIds.length && renderedIds.every((id, i) => id === ids[i]);
+
+  const wasAtBottom = chatPinnedToBottom && chatAtBottom(chat);
+  const prevScrollTop = chat.scrollTop;
+
   if (samePrefix) {
     const fresh = visible.slice(renderedIds.length);
     if (fresh.length) chat.insertAdjacentHTML("beforeend", fresh.map(messageHtml).join(""));
@@ -235,20 +267,42 @@ function renderMessages() {
     chat.innerHTML = visible.map(messageHtml).join("");
   }
   renderedIds = ids;
-  chat.scrollTop = chat.scrollHeight;
 
-  // 图片刚插入时高度还是 0，加载完成后会撑高内容；等它加载完再滚一次，
-  // 保证图片消息像 game3 一样完整显示，不必玩家自己滚动。
-  chat.querySelectorAll("img.msg-image").forEach((img) => {
-    if (img.complete) return;
-    img.addEventListener("load", scrollChatToBottom, { once: true });
-    img.addEventListener("error", scrollChatToBottom, { once: true });
-  });
+  if (wasAtBottom) {
+    scrollChatToBottom();
+    // 图片刚插入时高度还是 0，加载完成后会撑高内容；仅在玩家仍在底部时补滚一次
+    chat.querySelectorAll("img.msg-image").forEach((img) => {
+      if (img.complete) return;
+      const onImgReady = () => {
+        // 图片撑高后：只要玩家没有主动上滑回看（pinned 仍为 true）就补滚到底。
+        // 不能再用 chatAtBottom 判断——图片加载瞬间高度刚增加，此刻必然"不在底部"，
+        // 用它会卡在半路导致图片只露出一截。
+        if (chatPinnedToBottom) scrollChatToBottom();
+      };
+      img.addEventListener("load", onImgReady, { once: true });
+      img.addEventListener("error", onImgReady, { once: true });
+    });
+  } else {
+    // 玩家正在上滑回看：保留滚动位置，只提示有新消息
+    chat.scrollTop = prevScrollTop;
+    setNewMsgPill(true);
+  }
 }
 
 // ============================================================
 // 截图核查面板
 // ============================================================
+// 选章节跳过的前置关卡（或剧情已触发过的关卡）：视为全部破绽已找到，
+// 这样点开图能看到红框、并点击回看「发现破绽」确认框。
+// 渲染与增量更新必须共用同一判定，否则 updateInspectState 会把红框按「未找到」覆盖掉。
+function g4InspectFoundIds(level) {
+  const def = GAME_STORY.levels[level];
+  if (!def) return store.state.foundFlaws;
+  const viewOnly = store.state.inspectViewOnly;
+  const isCompletedChapter = level < store.state.level || (viewOnly && level === store.state.level);
+  return isCompletedChapter ? def.flaws.map((f) => f.id) : store.state.foundFlaws;
+}
+
 function inspectPageHtml() {
   const level = store.state.inspectLevel;
   const def = GAME_STORY.levels[level];
@@ -256,33 +310,35 @@ function inspectPageHtml() {
 
   const viewOnly = store.state.inspectViewOnly;
   const image = ASSETS.IMAGES[def.imageKey];
-  const found = store.state.foundFlaws;
+  const found = g4InspectFoundIds(level);
   let shot;
 
   if (image) {
     // 图片到位后的模式：按标注图的像素测量覆盖热区；点中后显示红色方框（参照 game2 的 red box）
-    // 纯查看模式不渲染热区，只显示大图
-    const zones = viewOnly
-      ? ""
-      : (ASSETS.HOTSPOTS[def.imageKey] || [])
-          .map((z) => {
-            const isFound = found.includes(z.flaw);
-            return `<div class="g4-hotspot ${isFound ? "found" : ""}"
-              data-flaw="${z.flaw}"
-              style="left:${z.left}%;top:${z.top}%;width:${z.width}%;height:${z.height}%"
-              data-action="find-flaw"></div>`;
-          })
-          .join("");
+    // 纯查看模式（剧情已触发/选章节前置剧情）：仍渲染「已找到」的热区（带红框），
+    // 供点击回看「发现破绽」说明框；未找到的热区不显示。
+    const zones = (ASSETS.HOTSPOTS[def.imageKey] || [])
+      .filter((z) => !viewOnly || found.includes(z.flaw))
+      .map((z) => {
+        const isFound = found.includes(z.flaw);
+        return `<div class="g4-hotspot ${isFound ? "found" : ""}"
+          data-flaw="${z.flaw}"
+          style="left:${z.left}%;top:${z.top}%;width:${z.width}%;height:${z.height}%"
+          data-action="find-flaw"></div>`;
+      })
+      .join("");
     shot = `<div class="g4-shot-image"><img src="${image}" alt="${def.caption}" />${zones}</div>`;
   } else {
     // 图片仍在设计中：用剧本文字渲染“截图占位板”，破绽块可直接点选
     const mock = def.mock;
+    // 纯查看模式仍渲染「已找到」的破绽块（带红框 + 可点回看），未找到的不显示
     const blocks = (mock.blocks || [])
+      .filter((b) => !viewOnly || found.includes(b.id))
       .map((b) => {
         const isFound = found.includes(b.id);
         return `<div class="g4-mock-block ${isFound ? "found" : ""}"
           data-flaw="${b.id}"
-          ${viewOnly ? "" : `data-action="find-flaw"`}>${b.text}${isFound ? " ✅" : ""}</div>`;
+          data-action="find-flaw">${b.text}${isFound ? " ✅" : ""}</div>`;
       })
       .join("");
     shot = `
@@ -421,7 +477,7 @@ function updateInspectState() {
   if (!el) return;
   const def = GAME_STORY.levels[store.state.inspectLevel];
   if (!def) return;
-  const found = store.state.foundFlaws;
+  const found = g4InspectFoundIds(store.state.inspectLevel);
 
   // 1) 红框 / mock 破绽块：只切 class 与可点性
   el.querySelectorAll(".g4-hotspot[data-flaw], .g4-mock-block[data-flaw]").forEach((node) => {
@@ -471,10 +527,22 @@ function updateChoice() {
     </div>`;
 }
 
+function updateContinueGate() {
+  const gate = document.getElementById("chapter-gate-hint");
+  if (!gate) return;
+  const s = store.state;
+  const blocked =
+    s.overlay !== "none" ||
+    s.choice.show ||
+    (typeof GuideTip !== "undefined" && GuideTip.isActive());
+  gate.classList.toggle("show", !!s.awaitingContinue && !blocked);
+}
+
 function syncUI() {
   const gn = document.getElementById("groupName");
   if (gn) gn.textContent = store.state.groupName;
   renderMessages();
+  updateContinueGate();
   updateChoice();
   updatePage();
 }
@@ -572,8 +640,15 @@ function findFlaw(id) {
   const flaw = def.flaws.find((f) => f.id === id);
   if (!flaw) return;
 
-  // 已找到的破绽再次点击：弹「发现破绽」聚光灯说明框（找茬进行中/回看都可以）
-  if (store.state.foundFlaws.includes(id)) {
+  // 已找到的破绽再次点击：弹「发现破绽」聚光灯说明框（找茬进行中/回看都可以）。
+  // 选章节跳过的前置关卡同样视为已找到，点红框只回看、不重新判定。
+  const inspectLv = store.state.inspectLevel;
+  const lvDef = GAME_STORY.levels[inspectLv];
+  const completedChapter = inspectLv < store.state.level ||
+    (store.state.inspectViewOnly && inspectLv === store.state.level);
+  const treatedFound = store.state.foundFlaws.includes(id) ||
+    (completedChapter && lvDef && lvDef.flaws.some((f) => f.id === id));
+  if (treatedFound) {
     const target =
       document.querySelector(`.g4-hotspot[data-flaw="${id}"]`) ||
       document.querySelector(`.g4-mock-block[data-flaw="${id}"]`);
@@ -594,9 +669,13 @@ function findFlaw(id) {
   const fromGuide = findFlaw._skipConfirm === true;
   findFlaw._skipConfirm = false;
 
-  const target =
-    document.querySelector(`.g4-hotspot[data-flaw="${id}"]`) ||
-    document.querySelector(`.g4-mock-block[data-flaw="${id}"]`);
+  const allTargets = Array.from(
+    document.querySelectorAll(
+      `.g4-hotspot[data-flaw="${id}"], .g4-mock-block[data-flaw="${id}"]`,
+    ),
+  );
+  const target = allTargets[0];
+  const relatedTargets = allTargets.slice(1);
   if (!fromGuide && target && typeof GuideTip !== "undefined") {
     // 带「确定」的对话框出现时清掉无操作计时，避免 8 秒后再弹无确定的聚光灯提示
     if (g4InspectIdleTimer) clearTimeout(g4InspectIdleTimer);
@@ -605,6 +684,7 @@ function findFlaw(id) {
     GuideTip.show(target, {
       text: `发现破绽：${g4ReviewText(flaw.tip) || "这里有问题"}`,
       mode: "confirm",
+      relatedTargets,
       pad: 14,
       onConfirm: () => doFindFlaw(id, def, flaw),
     });
@@ -640,8 +720,12 @@ function handleChoice(value) {
   const level = store.state.level;
   const def = GAME_STORY.levels[level];
   if (!def) return;
-  store.playSound("click");
+  // 音效由事件代理开头统一播放；withPress 延迟 180ms 会超过 store 的 80ms 去重窗口，
+  // 这里不能再播，否则选项按钮会响两声。
   store.hideChoice();
+  // 选完选项后剧情要一次性滚到新消息位置：强制恢复跟随并滚到底，
+  // 之后玩家自己上滑回看时不会再被弹回（chatPinnedToBottom 会变 false）。
+  scrollChatToBottom();
 
   if (value === "A") {
     store.playScript(def.fail.chat, () => {
@@ -652,13 +736,16 @@ function handleChoice(value) {
 
   store.playScript(def.success.chat, () => {
     store.awardBadge(def.success.badge);
-    if (level < 3) startLevel(level + 1);
-    else finishGame();
+    // 本章剧情播完 → 章节卡点：点任意位置才进入下一章/通关
+    store.gateBeforeChapter(() => {
+      if (level < 3) startLevel(level + 1);
+      else finishGame();
+    });
   });
 }
 
 function retryFail() {
-  store.playSound("click");
+  // 音效由事件代理开头统一播放，避免 withPress 延迟后二次触发双响
   store.clearAllTimers();
   const level = store.state.failContext || store.state.level;
   store.state.failContext = null;
@@ -692,15 +779,15 @@ function leaveGame() {
 // 返回对应关卡详情页（游戏内左上角返回键）
 function goDetail() {
   leaveGame();
-  window.location.replace("level.html?game=game4");
+  AppBack.navigate("level.html?game=game4");
 }
 function goHome() {
   leaveGame();
-  window.location.replace("index.html");
+  AppBack.navigate("index.html");
 }
 function goCards() {
   leaveGame();
-  window.location.replace("cards.html?game=game4");
+  AppBack.navigate("cards.html?game=game4");
 }
 
 // ============================================================
@@ -726,65 +813,80 @@ app4.addEventListener("click", (e) => {
   store.playSound("click");
 
   switch (action) {
+    case "scroll-bottom":
+      scrollChatToBottom();
+      break;
     case "back":
       clearGuideTimers4();
       goDetail();
       break;
     case "inspect": {
-      // 剧情仍在播放时禁止打开图片，必须等这一阶段剧情走完
-      if (store.state.scriptPlaying) break;
       const key = target.dataset.imageKey;
       if (!key || !IMAGE_LEVELS[key]) break;
       const imgLevel = IMAGE_LEVELS[key];
+      // 选章节跳过的关卡是历史回看：即使目标章节开场剧情还在播，也允许点开回看红框，
+      // 和 game1 的前置水怪图一致；本关卡的图片仍等剧情走完才能点。
+      const isPriorChapter = imgLevel < store.state.level;
+      if (store.state.scriptPlaying && !isPriorChapter) break;
       // 图片已触发过剧情 / 所属关卡已推进过去 → 纯查看（只看图，无红框、无剧情）
       const triggered = store.state.triggeredImages.includes(key) || store.state.level > imgLevel;
       if (triggered) openImageView(imgLevel);
       else openInspect(imgLevel);
       break;
     }
-    case "close-inspect":
+    case "close-inspect": {
       if (g4InspectIdleTimer) { clearTimeout(g4InspectIdleTimer); g4InspectIdleTimer = null; }
       if (typeof GuideTip !== "undefined") GuideTip.hide();
-      store.playSound("click");
+      const closedLevel = store.state.level;
       store.closeOverlay();
+      // 没找完破绽就返回聊天：重新数聊天里「点截图」的引导
+      scheduleChatImageGuide4(closedLevel);
       break;
+    }
     case "find-flaw":
       findFlaw(target.dataset.flaw);
       break;
+    // 选项与结算按钮：先显示按下效果再执行，避免瞬间关闭看不到反馈
     case "choice-option":
-      handleChoice(target.dataset.choice);
+      withPress(target, () => handleChoice(target.dataset.choice));
       break;
     case "retry-fail":
-      retryFail();
+      withPress(target, retryFail);
       break;
     case "home":
-      goHome();
+      withPress(target, goHome);
       break;
     case "cert-cards":
-      goCards();
+      withPress(target, goCards);
       break;
     case "cert-home":
-      goHome();
+      withPress(target, goHome);
       break;
     default:
       break;
   }
 });
 
-// 浏览器返回 / 刷新 / 关闭页面时也停止 BGM
+// 刷新 / 关闭页面时停止 BGM；物理返回键统一交给 AppBack 处理
 window.addEventListener("pagehide", () => store.stopAllAudio());
-window.addEventListener("popstate", () => leaveGame());
 
 // ============================================================
 // 启动
 // ============================================================
 renderApp();
+
+// 章节闸门：点屏幕任意位置（滑动不算）推进到下一章
+ChapterTapGate.install(document.getElementById("game4-app"), () => store.state, () => {
+  store.playSound("click");
+  store.continueScript();
+});
+
 store.subscribe(syncUI);
 syncUI();
 
 const fromHome = sessionStorage.getItem("fromHome");
 if (!fromHome) {
-  window.location.replace("index.html");
+  AppBack.navigate("index.html");
 } else {
   sessionStorage.removeItem("fromHome");
   const startChapter = Number(sessionStorage.getItem("startChapter"));
@@ -795,3 +897,44 @@ if (!fromHome) {
     startGame();
   }
 }
+
+// 玩家手动滚动聊天区：滑到底部就恢复「跟随新消息」并收起提醒；上滑则进入回看模式
+function initChatScrollWatch() {
+  if (chatScrollWatchInited) return;
+  const chat = document.getElementById("chat-container");
+  if (!chat) return; // DOM 骨架尚未生成，等 renderMessages 再次调用
+  chatScrollWatchInited = true;
+  chat.addEventListener("scroll", () => {
+    if (chatAtBottom(chat)) {
+      chatPinnedToBottom = true;
+      if (newMsgPillShown) setNewMsgPill(false);
+    } else {
+      chatPinnedToBottom = false;
+    }
+  }, { passive: true });
+}
+
+// 手机物理返回键：提示 → 选项面板 → 图片/结算覆盖层 → 退出游戏主界面
+AppBack.install(() => {
+  if (typeof GuideTip !== "undefined" && GuideTip.isActive()) {
+    GuideTip.hide();
+    if (typeof resetInspectIdle4 === "function") resetInspectIdle4();
+    return true;
+  }
+  const s = store.state;
+  if (s.choice.show) {
+    store.hideChoice();
+    return true;
+  }
+  if (s.overlay !== "none") {
+    const closedLevel = s.level;
+    clearGuideTimers4();
+    store.closeOverlay();
+    // 没找完破绽就返回聊天：聊天引导继续有效
+    scheduleChatImageGuide4(closedLevel);
+    return true;
+  }
+  clearGuideTimers4();
+  // 游戏主界面：直接回关卡详情，不把当前页留在历史栈里
+  return "level.html?game=game4";
+});

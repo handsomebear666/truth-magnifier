@@ -262,6 +262,7 @@ function createStore() {
     groupName: GAME_STORY.title,
     level: 0, // 0 开场 / 1 环节一 / 2 环节二 / 3 环节三 / 4 通关
     scriptPlaying: false, // 剧情自动播放中：提示按钮只提示先看看聊天，不剧透后续操作
+    awaitingContinue: false, // 一段剧情播完，等玩家点「继续」才推进下一关
     overlay: "none", // none | article | oa | photo | patent-result | device-result | certificate | fail
     overlayImage: "",
     overlayImageCaption: "",
@@ -282,6 +283,8 @@ function createStore() {
 
   // ----- 定时器管理 -----
   let timers = [];
+  // 待玩家确认后才执行的剧情续接回调（点「继续」触发）
+  let pendingContinue = null;
 
   // 订阅者（由 main.js 注册，用于状态变化后刷新界面）
   const listeners = new Set();
@@ -303,6 +306,8 @@ function createStore() {
     timers.forEach((timer) => clearTimeout(timer));
     timers = [];
     state.scriptPlaying = false;
+    state.awaitingContinue = false;
+    pendingContinue = null;
   };
 
   // ----- 音频控制 -----
@@ -382,10 +387,18 @@ function createStore() {
     notify();
   };
   // 把前置章节剧情一次性铺成聊天记录（静音、无动画），用于「选择章节」从中间开始
+  // 注意：剧情里的 avatar 是 key（如 "aunt"），必须像 playScript 一样转成 ASSETS.AVATARS 路径，
+  // 否则铺出来的历史消息头像 src 是 "aunt" 这种无效值，图片全部裂开不显示。
   const seedHistory = (scriptArray) => {
     scriptArray.forEach((item) => {
       if (item.type === "toast") return;
-      pushMessage(item, true);
+      pushMessage(
+        {
+          ...item,
+          avatar: item.avatar && ASSETS.AVATARS[item.avatar] ? ASSETS.AVATARS[item.avatar] : item.avatar,
+        },
+        true,
+      );
     });
   };
 
@@ -394,8 +407,11 @@ function createStore() {
   const SCRIPT_STEP = 2000;
   // 最后一条消息发出后，再等这个间隔才触发后续（如失败/通关弹窗）
   const SCRIPT_TAIL = 2000;
+  // 一段消息播完后按原节奏自动推进（章节之间的卡点由 main.js 的 gateBeforeChapter 控制）
   const playScript = (scriptArray, onComplete) => {
     state.scriptPlaying = true;
+    state.awaitingContinue = false;
+    pendingContinue = null;
     let maxDelay = 0;
     scriptArray.forEach((item, index) => {
       const delay = item.delay !== undefined ? item.delay : index * SCRIPT_STEP;
@@ -422,7 +438,26 @@ function createStore() {
     setGameTimeout(() => {
       state.scriptPlaying = false;
       if (onComplete) onComplete();
+      notify();
     }, maxDelay + SCRIPT_TAIL);
+  };
+
+  // 章节卡点：本章剧情播完，停在等待点击的状态，点任意位置才进入下一章
+  const gateBeforeChapter = (callback) => {
+    pendingContinue = callback;
+    state.awaitingContinue = true;
+    notify();
+  };
+
+  // 玩家点「继续」：执行挂起的后续剧情（进入下一关/弹选项等）
+  const continueScript = () => {
+    if (!state.awaitingContinue || typeof pendingContinue !== "function") return false;
+    const cb = pendingContinue;
+    pendingContinue = null;
+    state.awaitingContinue = false;
+    notify();
+    cb();
+    return true;
   };
 
   // ----- 覆盖层 -----
@@ -612,6 +647,8 @@ function createStore() {
     pushMessage,
     seedHistory,
     playScript,
+    continueScript,
+    gateBeforeChapter,
     openOverlay,
     closeOverlay,
     openFail,
