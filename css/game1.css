@@ -567,13 +567,13 @@
 }
 
 .taobao-close {
-  font-size: 14px;
+  font-size: 16px;
   color: #333;
   cursor: pointer;
 }
 
 .fake-url {
-  font-size: 13px;
+  font-size: 16px;
   color: #888;
   background: #f0f0f0;
   padding: 6px 15px;
@@ -595,7 +595,7 @@
 }
 .price-tag {
   color: #ff5000;
-  font-size: 24px;
+  font-size: 26px;
   font-weight: bold;
 }
 
@@ -625,7 +625,7 @@
   margin-bottom: 10px;
   padding: 0 10px;
   background: #f9f9f9;
-  font-size: 14px;
+  font-size: 16px;
   box-sizing: border-box;
 }
 
@@ -661,7 +661,7 @@
   border: none;
   height: 45px;
   border-radius: 25px;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: bold;
   margin-top: 10px;
 }
@@ -695,7 +695,7 @@
   align-items: center;
   padding: 0 15px;
   border-bottom: 1px solid #38383a;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: bold;
   border: 2px solid transparent;
   cursor: pointer;
@@ -708,7 +708,7 @@
   background: rgba(255, 69, 58, 0.15);
   padding: 6px 12px;
   border-radius: 15px;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .facetime-content {
@@ -733,7 +733,7 @@
   background: rgba(0, 0, 0, 0.6);
   padding: 4px 8px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .meeting-chat {
@@ -761,7 +761,7 @@
 }
 .chat-msg {
   margin-bottom: 12px;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
   padding: 12px;
   border-radius: 8px;
@@ -769,7 +769,7 @@
 .chat-msg.system {
   text-align: center;
   color: #8e8e93;
-  font-size: 12px;
+  font-size: 14px;
   padding: 0;
 }
 .chat-msg.agent {
@@ -788,7 +788,7 @@
   padding: 12px 30px;
   border-radius: 20px;
   font-weight: bold;
-  font-size: 15px;
+  font-size: 17px;
   width: 80%;
 }
 

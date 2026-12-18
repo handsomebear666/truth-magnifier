@@ -19,7 +19,7 @@ const ASSETS = {
     voice_icon: asset("assets/game1/img/voice-icon.svg"),
     emoji_icon: asset("assets/game1/img/emoji-icon.svg"),
     plus_icon: asset("assets/game1/img/plus-icon.svg"),
-    oa_icon: asset("assets/game2/img/oa_icon.png"),
+    oa_icon: asset("assets/game3/img/touxiang.png"),
     search: asset("assets/game2/img/icon_search.svg"),
   },
   COVERS: {
@@ -32,7 +32,7 @@ const ASSETS = {
     confetti: asset("assets/game3/audio/confetti.mp3"),
   },
   IMAGES: {
-    oa_icon: asset("assets/game2/img/oa_icon.png"),
+    oa_icon: asset("assets/game3/img/touxiang.png"),
     // 患者前后对比图（需框选顶部血压文字）
     duibi: asset("assets/game3/img/duibi.png"),
     patient_compare: asset("assets/game3/img/duibi.png"),

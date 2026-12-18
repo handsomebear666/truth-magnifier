@@ -365,11 +365,11 @@ function renderApp() {
       <div class="taobao-content">
         <img src="${ASSETS.OTHERS.yurongfu}" style="width: 100%; display: block" alt="" />
         <div class="countdown-box" data-action="reveal-taobao" data-key="countdown">
-          🔥 距离活动结束仅剩：<span style="color: #ffeb3b; font-weight: bold; font-size: 18px">02:14</span><br />
-          <span style="font-size: 12px; opacity: 0.9">已有 98,241 人成功领取</span>
+          🔥 距离活动结束仅剩：<span style="color: #ffeb3b; font-weight: bold; font-size: 20px">02:14</span><br />
+          <span style="font-size: 14px; opacity: 0.9">已有 98,241 人成功领取</span>
         </div>
         <div class="fake-form">
-          <div style="font-weight: bold; margin-bottom: 10px; color: #333">
+          <div style="font-weight: bold; margin-bottom: 10px; color: #333; font-size: 16px">
             邮寄信息 (仅需支付 19.9 元邮费)
           </div>
           <input type="text" class="form-input" placeholder="邮寄地址" disabled />
@@ -418,10 +418,10 @@ function renderApp() {
             为验证本人操作并拦截扣款，请将名下所有资金暂时转入指定的【银联安全保护账户】进行验资，完成后原路退回。
           </div>
           <div class="screen-share-alert" data-action="reveal-facetime" data-key="screenshare">
-            <div style="font-weight: bold; font-size: 16px; margin-bottom: 8px; color: #333">
+            <div style="font-weight: bold; font-size: 18px; margin-bottom: 8px; color: #333">
               屏幕共享请求
             </div>
-            <div style="font-size: 13px; color: #666; margin-bottom: 15px">
+            <div style="font-size: 15px; color: #666; margin-bottom: 15px">
               “微信支付客服”请求与您共享屏幕，以便指导您取消“百万保障”服务。
             </div>
             <button class="accept-btn">同意共享</button>
